@@ -3,7 +3,11 @@
   "title": "Cypher 2026",
   "description": "Sistema Cypher 2026 para Foundry VTT V14.",
   "version": "0.1.0",
-  "compatibility": { "minimum": "14", "verified": "14.366", "maximum": "14" },
+  "compatibility": { "minimum": "14", "verified": "14.367", "maximum": "14" },
+  "url": "https://github.com/uzury/cypher2026",
+  "manifest": "https://github.com/uzury/cypher2026/releases/latest/download/system.json",
+  "download": "https://github.com/uzury/cypher2026/releases/latest/download/cypher-2026-v0.1.0.zip",
+  "authors": [{ "name": "uzury", "url": "https://github.com/uzury" }],
   "esmodules": ["cypher-2026.mjs"],
   "styles": [
     "styles/layers.css",
