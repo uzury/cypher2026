@@ -48,6 +48,7 @@ export async function promptArmorDialog({ actor, item = null }) {
   `;
 
   const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
     window: { title },
     content,
     buttons: [

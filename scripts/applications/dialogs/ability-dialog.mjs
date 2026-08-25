@@ -4,6 +4,8 @@
  * @param {Actor} params.actor
  * @param {Item} [params.item]
  */
+import { iconPickerField, wireIconPicker } from "./icon-picker.mjs";
+
 export async function promptAbilityDialog({ actor, item = null }) {
   const isEdit = Boolean(item);
   const name = item?.name || "";
@@ -25,6 +27,8 @@ export async function promptAbilityDialog({ actor, item = null }) {
 
   const content = `
     <form class="cypher-dialog-form">
+      ${iconPickerField({ current: item?.img || "icons/svg/lightning.svg", label: game.i18n.localize("CYPHER2026.Dialog.Icon") })}
+
       <div class="form-group">
         <label>${game.i18n.localize("CYPHER2026.Dialog.AbilityName")}</label>
         <input type="text" name="name" value="${name}" placeholder="${game.i18n.localize("CYPHER2026.Dialog.AbilityNamePlaceholder")}" autofocus required />
@@ -117,6 +121,7 @@ export async function promptAbilityDialog({ actor, item = null }) {
   `;
 
   const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
     window: { title },
     content,
     buttons: [
@@ -138,6 +143,7 @@ export async function promptAbilityDialog({ actor, item = null }) {
           const newRange = newIsAttack ? (form.range?.value || "short") : "immediate";
           const newRank = newIsAttack ? (form.rank?.value || "practiced") : "practiced";
           const newDesc = form.description.value.trim();
+          const newImg = form.iconPath?.value.trim() || (isEdit ? item.img : "icons/svg/lightning.svg");
 
           const systemData = {
             kind: newKind,
@@ -156,6 +162,7 @@ export async function promptAbilityDialog({ actor, item = null }) {
           if (isEdit) {
             await item.update({
               name: newName,
+              img: newImg,
               system: systemData
             });
           } else {
@@ -163,7 +170,7 @@ export async function promptAbilityDialog({ actor, item = null }) {
               {
                 name: newName,
                 type: "ability",
-                img: "icons/svg/lightning.svg",
+                img: newImg,
                 system: systemData
               }
             ]);
@@ -175,38 +182,43 @@ export async function promptAbilityDialog({ actor, item = null }) {
         label: game.i18n.localize("CYPHER2026.Common.Cancel"),
         icon: "fas fa-times"
       }
-    ],
-    render: (event, html) => {
-      const kindSelect = html.querySelector("#cypher-ability-kind-select");
-      const poolSelect = html.querySelector("select[name='pool']");
-      const costWrap = html.querySelector("#cypher-ability-cost-wrap");
-      const poolWrap = html.querySelector("#cypher-ability-pool-wrap");
-      const isAttackCheckbox = html.querySelector("#cypher-ability-is-attack");
-      const attackFieldsWrap = html.querySelector("#cypher-ability-attack-fields-wrap");
-
-      const updateCostVisibility = () => {
-        const isEnabler = kindSelect?.value === "enabler";
-        const isNonePool = poolSelect?.value === "none";
-
-        if (poolWrap) poolWrap.style.display = isEnabler ? "none" : "flex";
-        if (costWrap) costWrap.style.display = (isEnabler || isNonePool) ? "none" : "flex";
-      };
-
-      kindSelect?.addEventListener("change", updateCostVisibility);
-      poolSelect?.addEventListener("change", updateCostVisibility);
-      updateCostVisibility();
-
-      isAttackCheckbox?.addEventListener("change", (ev) => {
-        if (attackFieldsWrap) attackFieldsWrap.style.display = ev.target.checked ? "grid" : "none";
-      });
-
-      const textarea = html.querySelector("textarea[name='description']");
-      if (textarea) {
-        textarea.placeholder = placeholderDesc;
-        if (!isEdit) textarea.value = "";
-      }
-    }
+    ]
   });
 
-  dialog.render({ force: true });
+  dialog.render({ force: true }).then(() => {
+    const form = dialog.element?.querySelector("form");
+    if (!form) return;
+    wireIconPicker(form);
+
+    // Lógica de visibilidade condicional (era a opção "render" do construtor,
+    // que o DialogV2 ignora silenciosamente — roda aqui de fato)
+    const kindSelect = form.querySelector("#cypher-ability-kind-select");
+    const poolSelect = form.querySelector("select[name='pool']");
+    const costWrap = form.querySelector("#cypher-ability-cost-wrap");
+    const poolWrap = form.querySelector("#cypher-ability-pool-wrap");
+    const isAttackCheckbox = form.querySelector("#cypher-ability-is-attack");
+    const attackFieldsWrap = form.querySelector("#cypher-ability-attack-fields-wrap");
+
+    const updateCostVisibility = () => {
+      const isEnabler = kindSelect?.value === "enabler";
+      const isNonePool = poolSelect?.value === "none";
+
+      if (poolWrap) poolWrap.style.display = isEnabler ? "none" : "flex";
+      if (costWrap) costWrap.style.display = (isEnabler || isNonePool) ? "none" : "flex";
+    };
+
+    kindSelect?.addEventListener("change", updateCostVisibility);
+    poolSelect?.addEventListener("change", updateCostVisibility);
+    updateCostVisibility();
+
+    isAttackCheckbox?.addEventListener("change", (ev) => {
+      if (attackFieldsWrap) attackFieldsWrap.style.display = ev.target.checked ? "grid" : "none";
+    });
+
+    const textarea = form.querySelector("textarea[name='description']");
+    if (textarea) {
+      textarea.placeholder = placeholderDesc;
+      if (!isEdit) textarea.value = "";
+    }
+  });
 }

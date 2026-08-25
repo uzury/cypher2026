@@ -58,6 +58,9 @@
               <div class="character-arc-header-actions">
                 <button type="button" class="btn-step-mini {{#if (eq arc.system.steps.length 1)}}is-disabled{{/if}}" data-action="adjustCharacterArcStep" data-item-id="{{arc.id}}" data-delta="-1" title="{{localize 'CYPHER2026.Common.Decrease'}}" {{#if arc.system.archived}}disabled{{/if}} {{#if (eq arc.system.steps.length 1)}}disabled{{/if}}>-</button>
                 <button type="button" class="btn-step-mini" data-action="adjustCharacterArcStep" data-item-id="{{arc.id}}" data-delta="1" title="{{localize 'CYPHER2026.Common.Increase'}}" {{#if arc.system.archived}}disabled{{/if}}>+</button>
+                <button type="button" class="btn-action-icon btn-favorite-toggle {{#if (lookup @root.favoriteSet (concat "characterArc:" arc.id))}}is-favorited{{/if}}" data-action="toggleFavoriteItem" data-favorite-kind="characterArc" data-item-id="{{arc.id}}" title="{{localize 'CYPHER2026.Favorites.Toggle'}}">
+                  <i class="fas fa-star"></i>
+                </button>
                 <button type="button" class="btn-action-icon btn-archive-toggle" data-action="openEditCharacterArcDialog" data-item-id="{{arc.id}}" title="{{localize 'CYPHER2026.Common.Edit'}}">
                   <i class="fas fa-edit"></i>
                 </button>

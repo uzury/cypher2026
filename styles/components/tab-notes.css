@@ -47,6 +47,8 @@
         background: var(--c-bg-panel);
         border-style: dashed;
         filter: grayscale(0.5);
+        gap: 0;
+        padding: 0.2rem 0.5rem;
 
         .character-arc-name {
           text-decoration: line-through;
@@ -76,8 +78,10 @@
           opacity: 1;
         }
 
+        .character-arc-step-track,
         .character-arc-textarea {
           max-height: 0;
+          min-height: 0 !important;
           opacity: 0;
           overflow: hidden;
           margin: 0;
@@ -88,6 +92,10 @@
           color: var(--c-text-muted);
           resize: none;
           transition: max-height 0.2s ease, opacity 0.15s ease, padding 0.15s ease, border-width 0.15s ease, margin 0.15s ease;
+        }
+
+        .character-arc-header {
+          padding-bottom: 0.1rem;
         }
 
         &:hover {

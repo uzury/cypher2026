@@ -3,6 +3,8 @@
  * @param {object} params
  * @param {Actor} params.actor
  */
+import { buildChatCard } from "../../chat/chat-card-builder.mjs";
+
 export function promptTreatmentDialog({ actor }) {
   const minorWounds = actor.system.wounds.minor.current;
   const modWounds = actor.system.wounds.moderate.current;
@@ -39,6 +41,7 @@ export function promptTreatmentDialog({ actor }) {
   `;
 
   const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
     window: { title: game.i18n.localize("CYPHER2026.Treatment.Title") },
     content,
     buttons: [
@@ -71,17 +74,23 @@ export function promptTreatmentDialog({ actor }) {
             });
           }
 
-          await roll.toMessage({
+          await ChatMessage.create({
             speaker: ChatMessage.getSpeaker({ actor }),
-            flavor: `
-              <div class="cypher-chat-card-treatment" style="border-left:4px solid #10b981; padding:6px 10px; background:var(--c-bg-card, #1c202c); color:var(--c-text-primary, #f8fafc); border-radius:4px;">
-                <h4 style="margin:0 0 4px 0; color:#10b981; font-weight:bold; text-transform:uppercase;"><i class="fas fa-kit-medical"></i> Treatment: ${severity.toUpperCase()}</h4>
+            content: buildChatCard({
+              actor,
+              modifier: "treatment",
+              title: game.i18n.localize("CYPHER2026.Treatment.Title"),
+              subtitle: severity.toUpperCase(),
+              description: `
                 <p style="margin:0; font-size:0.8rem;">Diff: <strong>${info.diff} (Target: ${info.target})</strong> | Time: <strong>${info.time}</strong></p>
-                <p style="margin:4px 0 0 0; font-weight:bold; color:${isSuccess ? "#34d399" : "#f87171"};">
-                  ${isSuccess ? game.i18n.format("CYPHER2026.Treatment.Success", { severity: severity.toUpperCase() }) : game.i18n.localize("CYPHER2026.Treatment.Failure")}
-                </p>
-              </div>
-            `
+              `,
+              rollRow: {
+                label: game.i18n.localize("CYPHER2026.AllInOne.Rolled"),
+                result: roll.total,
+                outcome: `<span class="roll-effect ${isSuccess ? "effect1920" : "intrusion"}">${isSuccess ? game.i18n.format("CYPHER2026.Treatment.Success", { severity: severity.toUpperCase() }) : game.i18n.localize("CYPHER2026.Treatment.Failure")}</span>`,
+                boxClass: isSuccess ? "box1920" : "box1"
+              }
+            })
           });
         }
       },

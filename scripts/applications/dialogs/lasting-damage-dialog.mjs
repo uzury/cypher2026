@@ -38,7 +38,9 @@ export function promptAddLastingDamageDialog({ actor }) {
     </form>`;
 
   const dialog = new foundry.applications.api.DialogV2({
-    window: { title: game.i18n.localize("CYPHER2026.Damage.Title") }, content,
+    classes: ["cypher-dialog"],
+    window: { title: game.i18n.localize("CYPHER2026.Damage.Title") },
+    content,
     buttons: [
       {
         action: "create", label: game.i18n.localize("CYPHER2026.Damage.CreateButton"), icon: "fas fa-plus", default: true,

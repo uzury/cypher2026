@@ -1,8 +1,11 @@
 /**
   * Diálogo para cadastrar ou editar Cypher.
   */
+import { iconPickerField, wireIconPicker } from "../applications/dialogs/icon-picker.mjs";
+
   export function promptCypherTypeChoice({ actor, item = null }) {
     const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
       window: { title: game.i18n.localize("CYPHER2026.Dialog.CypherTypeTitle") },
       content: `
         <div class="cypher-type-choice">
@@ -47,6 +50,8 @@
 
     const content = `
     <form class="cypher-dialog-form">
+      ${iconPickerField({ current: item?.img || "icons/svg/d20-highlight.svg", label: game.i18n.localize("CYPHER2026.Dialog.Icon") })}
+
       <div class="form-group">
         <label>${game.i18n.localize("CYPHER2026.Dialog.CypherName")}</label>
         <input type="text" name="name" value="${name}" placeholder="${game.i18n.localize("CYPHER2026.Dialog.CypherNamePlaceholder")}" autofocus required />
@@ -94,6 +99,7 @@
     `;
 
     const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
       window: { title },
       content,
       buttons: [
@@ -110,6 +116,7 @@
             const newExplanation = form.explanation.value.trim();
             const newGenreItem = form.genreItem?.value?.trim() || "";
             const newPower = form.power?.value || "low";
+            const newImg = form.iconPath?.value.trim() || (isEdit ? item.img : "icons/svg/d20-highlight.svg");
 
             const systemData = {
               effect: newEffect,
@@ -122,37 +129,40 @@
             };
 
             if (isEdit) {
-              await item.update({ name: newName, system: systemData });
+              await item.update({ name: newName, img: newImg, system: systemData });
             } else {
               await actor.createEmbeddedDocuments("Item", [{
                 name: newName,
                 type: "cypher",
-                img: "icons/svg/d20-highlight.svg",
+                img: newImg,
                 system: systemData
               }]);
             }
           }
         },
         { action: "cancel", label: game.i18n.localize("CYPHER2026.Common.Cancel"), icon: "fas fa-times" }
-      ],
-      render: (event, html) => {
-        const checkbox = html.querySelector("input[name='manifest']");
-        const explanationWrap = html.querySelector("#cypher-explanation-wrap");
-        const manifestFields = html.querySelector("#cypher-manifest-fields");
-
-        if (checkbox && explanationWrap && manifestFields) {
-          const sync = () => {
-            const isManifest = checkbox.checked;
-            explanationWrap.hidden = isManifest;
-            manifestFields.hidden = !isManifest;
-          };
-
-          checkbox.addEventListener("change", sync);
-          checkbox.checked = manifest;
-          sync();
-        }
-      }
+      ]
     });
 
-    dialog.render({ force: true });
+    dialog.render({ force: true }).then(() => {
+      const form = dialog.element?.querySelector("form");
+      if (!form) return;
+      wireIconPicker(form);
+
+      const checkbox = form.querySelector("input[name='manifest']");
+      const explanationWrap = form.querySelector("#cypher-explanation-wrap");
+      const manifestFields = form.querySelector("#cypher-manifest-fields");
+
+      if (checkbox && explanationWrap && manifestFields) {
+        const sync = () => {
+          const isManifest = checkbox.checked;
+          explanationWrap.hidden = isManifest;
+          manifestFields.hidden = !isManifest;
+        };
+
+        checkbox.addEventListener("change", sync);
+        checkbox.checked = manifest;
+        sync();
+      }
+    });
   }

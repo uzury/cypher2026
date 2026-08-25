@@ -412,6 +412,7 @@ import { sortSkills, sortAbilities } from "./pc-sheet-sorting.mjs";
       if (!shield) return;
 
       const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
         window: { title: game.i18n.format("CYPHER2026.Shield.BlockWoundDialogTitle", { name: shield.name }) },
                                                            content: `
                                                            <form class="cypher-dialog-form">
@@ -776,6 +777,7 @@ import { sortSkills, sortAbilities } from "./pc-sheet-sorting.mjs";
 
         if (activeModerateLasting.length > 0) {
           const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
             window: { title: game.i18n.localize("CYPHER2026.Rest.DialogTitle") },
                                                                content: `<p>${game.i18n.localize("CYPHER2026.Rest.PromptQuestion")}</p>`,
                                                                buttons: [
@@ -1050,6 +1052,7 @@ import { sortSkills, sortAbilities } from "./pc-sheet-sorting.mjs";
 
       if (event.altKey) {
         const confirmed = await foundry.applications.api.DialogV2.confirm({
+    classes: ["cypher-dialog"],
           window: { title: game.i18n.format("CYPHER2026.Item.DeleteTitle", { name: item.name }) },
                                                                           content: `<p>${game.i18n.format("CYPHER2026.Item.DeleteConfirm", { name: item.name })}</p><p class="cypher-dialog-tip">${game.i18n.localize("CYPHER2026.Item.DeleteTip")}</p>`,
                                                                           rejectClose: false
@@ -1087,6 +1090,7 @@ import { sortSkills, sortAbilities } from "./pc-sheet-sorting.mjs";
       }
 
       const confirmed = await foundry.applications.api.DialogV2.confirm({
+    classes: ["cypher-dialog"],
         window: { title: game.i18n.format("CYPHER2026.Item.DeleteTitle", { name: item.name }) },
                                                                         content: `<p>${game.i18n.format("CYPHER2026.Item.DeleteConfirm", { name: item.name })}</p><p class="cypher-dialog-tip">${game.i18n.localize("CYPHER2026.Item.DeleteTip")}</p>`,
                                                                         rejectClose: false

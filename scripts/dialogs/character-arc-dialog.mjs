@@ -1,6 +1,8 @@
 /**
  * Diálogo para cadastrar ou editar um Character Arc.
  */
+import { iconPickerField, wireIconPicker } from "../applications/dialogs/icon-picker.mjs";
+
 export async function promptCharacterArcDialog({ actor, item = null }) {
   const isEdit = Boolean(item);
   const name = item?.name || "";
@@ -11,6 +13,8 @@ export async function promptCharacterArcDialog({ actor, item = null }) {
 
   const content = `
     <form class="cypher-dialog-form">
+      ${iconPickerField({ current: item?.img || "icons/svg/book.svg", label: game.i18n.localize("CYPHER2026.Dialog.Icon") })}
+
       <div class="form-group">
         <label>${game.i18n.localize("CYPHER2026.Dialog.CharacterArcName")}</label>
         <input type="text" name="name" value="${name}" placeholder="${game.i18n.localize("CYPHER2026.Dialog.CharacterArcNamePlaceholder")}" autofocus required />
@@ -24,6 +28,7 @@ export async function promptCharacterArcDialog({ actor, item = null }) {
   `;
 
   const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
     window: { title },
     content,
     buttons: [
@@ -36,6 +41,7 @@ export async function promptCharacterArcDialog({ actor, item = null }) {
           const form = button.form;
           const newName = form.name.value.trim() || (isEdit ? item.name : game.i18n.localize("CYPHER2026.CharacterArcs.Default"));
           const newDescription = form.description.value.trim();
+          const newImg = form.iconPath?.value.trim() || (isEdit ? item.img : "icons/svg/book.svg");
 
           const buildSteps = (description) => [{
             id: (crypto.randomUUID?.() ?? `arc-step-${Date.now()}`),
@@ -69,12 +75,12 @@ export async function promptCharacterArcDialog({ actor, item = null }) {
           };
 
           if (isEdit) {
-            await item.update({ name: newName, system: systemData });
+            await item.update({ name: newName, img: newImg, system: systemData });
           } else {
             await actor.createEmbeddedDocuments("Item", [{
               name: newName,
               type: "characterArc",
-              img: "icons/svg/book.svg",
+              img: newImg,
               system: systemData
             }]);
           }
@@ -84,5 +90,8 @@ export async function promptCharacterArcDialog({ actor, item = null }) {
     ]
   });
 
-  dialog.render({ force: true });
+  dialog.render({ force: true }).then(() => {
+    const form = dialog.element?.querySelector("form");
+    if (form) wireIconPicker(form);
+  });
 }

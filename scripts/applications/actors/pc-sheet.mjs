@@ -10,6 +10,8 @@ import { promptPostItemToChat } from "../dialogs/post-chat-dialog.mjs";
 import { promptRallyDialog } from "../dialogs/rally-dialog.mjs";
 import { promptTreatmentDialog } from "../dialogs/treatment-dialog.mjs";
 import { promptAddLastingDamageDialog } from "../dialogs/lasting-damage-dialog.mjs";
+import { buildChatCard } from "../../chat/chat-card-builder.mjs";
+import { promptAllInOneRoll } from "../dialogs/all-in-one-dialog.mjs";
 import { promptEquipmentDialog } from "../../dialogs/equipment-dialog.mjs";
 import { promptCypherTypeChoice, promptCypherDialog } from "../../dialogs/cypher-dialog.mjs";
 import { promptArtifactDialog } from "../../dialogs/artifact-dialog.mjs";
@@ -66,6 +68,7 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       openEditArmorDialog: CypherPcSheet.#onOpenEditArmorDialog,
       openAddEquipmentDialog: CypherPcSheet.#onOpenAddEquipmentDialog,
       openEditEquipmentDialog: CypherPcSheet.#onOpenEditEquipmentDialog,
+      openEquipmentChatPrompt: CypherPcSheet.#onOpenEquipmentChatPrompt,
       openCypherChatPrompt: CypherPcSheet.#onOpenCypherChatPrompt,
       useCypher: CypherPcSheet.#onUseCypher,
       openAddCypherDialog: CypherPcSheet.#onOpenAddCypherDialog,
@@ -98,7 +101,15 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       itemCreate: CypherPcSheet.#onItemCreate,
       itemEdit: CypherPcSheet.#onItemEdit,
       itemDelete: CypherPcSheet.#onItemDelete,
-      itemArchiveOrDelete: CypherPcSheet.#onItemArchiveOrDelete
+      itemArchiveOrDelete: CypherPcSheet.#onItemArchiveOrDelete,
+      createEffect: CypherPcSheet.#onCreateEffect,
+      editEffect: CypherPcSheet.#onEditEffect,
+      deleteEffect: CypherPcSheet.#onDeleteEffect,
+      toggleEffect: CypherPcSheet.#onToggleEffect,
+      toggleFavoriteItem: CypherPcSheet.#onToggleFavoriteItem,
+      spendAdvancement: CypherPcSheet.#onSpendAdvancement,
+      refundAdvancement: CypherPcSheet.#onRefundAdvancement,
+      openArcInNotes: CypherPcSheet.#onOpenArcInNotes
     }
   };
 
@@ -115,7 +126,7 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     tabEffects: { template: "systems/cypher-2026/templates/actors/pc/parts/pc-tab-effects.hbs" }
   };
 
-  tab = "combat";
+  tab = "overview";
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
@@ -178,6 +189,123 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       artifacts: [...activeArtifacts, ...archivedArtifacts],
       characterArcs: [...activeCharacterArcs, ...archivedCharacterArcs]
     };
+
+    // Active Effects (aba Effects) — efeitos próprios do ator
+    const effects = Array.from(actor.effects.values())
+      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+    context.effects = effects.map((effect) => ({
+      id: effect.id,
+      name: effect.name,
+      img: effect.img || "icons/svg/aura.svg",
+      isActive: effect.active,
+      disabled: effect.disabled,
+      sourceName: effect.sourceName,
+      durationLabel: formatEffectDuration(effect)
+    }));
+
+    // Aba Overview — Resource (header) + arcs ativos
+    context.resource = Math.min(9, Math.max(0, Number(actor.getFlag("cypher-2026", "resource") ?? 0)));
+
+    // Regra opcional: 4ª Pool
+    context.fourthPoolEnabled = Boolean(game.settings.get("cypher-2026", "enableFourthPool"));
+    if (context.fourthPoolEnabled) {
+      context.fourthPool = {
+        key: "fourth",
+        name: String(game.settings.get("cypher-2026", "fourthPoolName") || "Resource"),
+        current: Number(actor.getFlag("cypher-2026", "fourthPool.current") ?? 0),
+        max: Number(actor.getFlag("cypher-2026", "fourthPool.max") ?? 0),
+        edge: Number(actor.getFlag("cypher-2026", "fourthPool.edge") ?? 0),
+        total: Number(actor.getFlag("cypher-2026", "fourthPool.max") ?? 0)
+      };
+    }
+
+    context.overviewArcs = activeCharacterArcs.map((arc) => ({
+      id: arc.id,
+      name: arc.name,
+      currentStepLabel: arc.system?.currentStepId && arc.system?.steps?.length
+        ? String((arc.system.steps.findIndex((s) => s.id === arc.system.currentStepId) ?? -1) + 1)
+        : ""
+    }));
+
+    // Favoritos (estrela nos itens → listados na aba Overview)
+    const rawFavorites = actor.getFlag("cypher-2026", "favorites") || [];
+    const favoriteSet = {};
+    // Normaliza: chaves compostas "kind:id" e, para compatibilidade retroativa, chaves simples "id"
+    for (const f of rawFavorites) {
+      favoriteSet[f] = true;
+      // Se for chave simples (legacy), adiciona também a composta com o kind padrão
+      if (!f.includes(":")) {
+        const item = items.find((i) => i.id === f);
+        if (item) {
+          const kind = item.type === "weapon" ? "attack"
+            : item.type === "ability" ? "ability"
+            : item.type === "characterArc" ? "characterArc"
+            : item.type;
+          favoriteSet[`${kind}:${f}`] = true;
+        }
+      }
+    }
+    context.favoriteSet = favoriteSet;
+    const favoriteLabel = (item) =>
+      CONFIG.Item.typeLabels?.[item.type] ? game.i18n.localize(CONFIG.Item.typeLabels[item.type]) : item.type;
+    context.favoriteItems = [];
+    for (const item of items) {
+      // Verifica chave composta de cada kind relevante OU chave simples (legacy)
+      const hasAbility = favoriteSet[`ability:${item.id}`] || favoriteSet[item.id];
+      const hasAttack = favoriteSet[`attack:${item.id}`];
+      const kind = item.type === "weapon" ? "attack" : item.type === "characterArc" ? "characterArc" : item.type;
+      const hasKind = favoriteSet[`${kind}:${item.id}`] || favoriteSet[item.id];
+      // Habilidade que também é ataque → aparece como entradas separadas por kind favoritado
+      if (item.type === "ability" && item.system?.isAttack) {
+        if (hasAbility) {
+          context.favoriteItems.push({
+            id: item.id, favoriteKey: `ability:${item.id}`,
+            name: item.name, img: item.img || "icons/svg/item-bag.svg",
+            type: "ability", isAttack: false, isDamage: false, hasDepletion: false,
+            typeLabel: favoriteLabel(item)
+          });
+        }
+        if (hasAttack) {
+          context.favoriteItems.push({
+            id: item.id, favoriteKey: `attack:${item.id}`,
+            name: item.name, img: item.img || "icons/svg/item-bag.svg",
+            type: "attack", isAttack: true, isDamage: false, hasDepletion: false,
+            typeLabel: game.i18n.localize("CYPHER2026.Favorites.TypeAttack")
+          });
+        }
+      } else if (item.type === "weapon" && (hasAttack || favoriteSet[item.id])) {
+        context.favoriteItems.push({
+          id: item.id, favoriteKey: `attack:${item.id}`,
+          name: item.name, img: item.img || "icons/svg/item-bag.svg",
+          type: "attack", isAttack: true, isDamage: false, hasDepletion: false,
+          typeLabel: favoriteLabel(item)
+        });
+      } else if (hasKind) {
+        const isDamage = item.type === "equipment" ? Boolean(item.system?.isDamage) : false;
+        context.favoriteItems.push({
+          id: item.id, favoriteKey: `${item.type}:${item.id}`,
+          name: item.name, img: item.img || "icons/svg/item-bag.svg",
+          type: item.type, isAttack: false, isDamage, hasDepletion: item.type === "artifact" ? Boolean(item.system?.depletion) : false,
+          typeLabel: favoriteLabel(item)
+        });
+      }
+    }
+
+    // Character advancement (regras do Cypher: 4 XP = 1 evolução)
+    const advancementLog = actor.getFlag("cypher-2026", "advancements") || [];
+    const currentXp = Number(actor.system?.xp ?? 0);
+    context.xp = currentXp;
+    context.advancementsTaken = advancementLog.length;
+    context.advancementOptions = ADVANCEMENT_OPTIONS.map((opt) => {
+      const count = advancementLog.filter((a) => a?.option === opt.key).length;
+      return {
+        ...opt,
+        label: game.i18n.localize(opt.labelKey),
+        description: game.i18n.localize(opt.descKey),
+        count,
+        hasCount: count > 0
+      };
+    });
 
     return context;
   }
@@ -254,6 +382,11 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static #onOpenDamageChatPrompt(event, target) {
+    const item = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+    if (item) promptPostItemToChat({ actor: this.actor, item });
+  }
+
+  static #onOpenEquipmentChatPrompt(event, target) {
     const item = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (item) promptPostItemToChat({ actor: this.actor, item });
   }
@@ -480,23 +613,21 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       await item.update({ "system.archived": true });
     }
 
-    await roll.toMessage({
+    await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: `
-        <div class="cypher-chat-card item-card">
-          <div class="chat-card-header">
-            <img src="${item.img}" width="28" height="28" class="chat-item-icon" />
-            <div class="chat-header-text">
-              <h3 class="chat-card-title">${game.i18n.localize("CYPHER2026.Artifacts.RollDepletion")}</h3>
-              <span class="chat-card-subtitle">${item.name} (${safeThreshold} in ${depletionDie})</span>
-            </div>
-          </div>
-          <div class="chat-card-description">
-            <span class="chat-tag-pill">Rolled: ${roll.total}</span>
-            ${isDepleted ? `<span class="chat-tag-pill highlight">${game.i18n.localize("CYPHER2026.Artifacts.DepletedNotice")}</span>` : `<span class="chat-tag-pill accent">${game.i18n.localize("CYPHER2026.Artifacts.NotDepletedNotice")}</span>`}
-          </div>
-        </div>
-      `
+      content: buildChatCard({
+        actor: this.actor,
+        modifier: "item-card",
+        title: game.i18n.localize("CYPHER2026.Artifacts.RollDepletion"),
+        subtitle: `${item.name} (${safeThreshold} in ${depletionDie})`,
+        img: item.img,
+        rollRow: {
+          label: game.i18n.localize("CYPHER2026.AllInOne.Rolled"),
+          result: roll.total,
+          outcome: `<span class="roll-effect ${isDepleted ? "intrusion" : "effect1920"}">${isDepleted ? game.i18n.localize("CYPHER2026.Artifacts.DepletedNotice") : game.i18n.localize("CYPHER2026.Artifacts.NotDepletedNotice")}</span>`,
+          boxClass: isDepleted ? "box1" : "box1920"
+        }
+      })
     });
   }
 
@@ -543,6 +674,7 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!shield || shield.system?.armorType !== "shield") return;
 
     const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
       window: { title: game.i18n.format("CYPHER2026.Shield.BlockWoundDialogTitle", { name: shield.name }) },
       content: `
         <form class="cypher-dialog-form">
@@ -622,20 +754,14 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
             await ChatMessage.create({
               speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-              content: `
-                <div class="cypher-chat-card item-card">
-                  <div class="chat-card-header">
-                    <img src="${shield.img}" width="28" height="28" class="chat-item-icon" />
-                    <div class="chat-header-text">
-                      <h3 class="chat-card-title">${game.i18n.localize("CYPHER2026.Shield.BlockWoundChatTitle")}</h3>
-                      <span class="chat-card-subtitle">${shield.name}</span>
-                    </div>
-                  </div>
-                  <div class="chat-card-description">
-                    ${game.i18n.format("CYPHER2026.Shield.BlockWoundChatMsg", { name: shield.name, severity: chosenLabel })}${rolloverText}${brokenAlert}
-                  </div>
-                </div>
-              `
+              content: buildChatCard({
+                actor: this.actor,
+                modifier: "item-card",
+                title: game.i18n.localize("CYPHER2026.Shield.BlockWoundChatTitle"),
+                subtitle: shield.name,
+                img: shield.img,
+                description: `${game.i18n.format("CYPHER2026.Shield.BlockWoundChatMsg", { name: shield.name, severity: chosenLabel })}${rolloverText}${brokenAlert}`
+              })
             });
 
             if (isBroken) {
@@ -674,26 +800,27 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ? game.i18n.localize("CYPHER2026.Armor.RollBlock")
       : game.i18n.localize("CYPHER2026.Armor.RollDodge");
 
-    const modTag = isBlock
-      ? (steps > 0 ? `<span class="chat-tag-pill accent">${game.i18n.format("CYPHER2026.Armor.BlockMod", { steps, stepLabel: steps > 1 ? game.i18n.localize("CYPHER2026.Armor.StepPlural") : game.i18n.localize("CYPHER2026.Armor.StepSingular") })}</span>` : "")
-      : (steps > 0 ? `<span class="chat-tag-pill highlight">${game.i18n.format("CYPHER2026.Armor.DodgeMod", { steps, stepLabel: steps > 1 ? game.i18n.localize("CYPHER2026.Armor.StepPlural") : game.i18n.localize("CYPHER2026.Armor.StepSingular") })}</span>` : "");
+    const modText = steps > 0
+      ? game.i18n.format(isBlock ? "CYPHER2026.Armor.BlockMod" : "CYPHER2026.Armor.DodgeMod", {
+          steps,
+          stepLabel: steps > 1 ? game.i18n.localize("CYPHER2026.Armor.StepPlural") : game.i18n.localize("CYPHER2026.Armor.StepSingular")
+        })
+      : "";
 
-    await roll.toMessage({
+    await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: `
-        <div class="cypher-chat-card item-card">
-          <div class="chat-card-header">
-            <img src="${item.img}" width="28" height="28" class="chat-item-icon" />
-            <div class="chat-header-text">
-              <h3 class="chat-card-title">${title}</h3>
-              <span class="chat-card-subtitle">${item.name} (${game.i18n.localize("CYPHER2026.Stats." + statKey)}: ${statObj.current} | Edge: ${statObj.edge})</span>
-            </div>
-          </div>
-          <div class="chat-card-description">
-            ${modTag}
-          </div>
-        </div>
-      `
+      content: buildChatCard({
+        actor: this.actor,
+        modifier: "item-card",
+        title,
+        subtitle: `${item.name} (${game.i18n.localize("CYPHER2026.Stats." + statKey)}: ${statObj.current} | Edge: ${statObj.edge})`,
+        img: item.img,
+        rollRow: {
+          label: game.i18n.localize("CYPHER2026.AllInOne.Rolled"),
+          result: roll.total,
+          outcome: modText ? `<span class="roll-effect">${modText}</span>` : ""
+        }
+      })
     });
   }
 
@@ -728,18 +855,12 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      content: `
-        <div class="cypher-chat-card treatment">
-          <div class="chat-card-header">
-            <div class="chat-header-text">
-              <h3 class="chat-card-title">${game.i18n.localize("CYPHER2026.Damage.ChatCardTitle")}</h3>
-            </div>
-          </div>
-          <div class="chat-card-description">
-            ${game.i18n.format("CYPHER2026.Damage.ChatCardText", { name: item.name })}
-          </div>
-        </div>
-      `
+      content: buildChatCard({
+        actor: this.actor,
+        modifier: "treatment",
+        title: game.i18n.localize("CYPHER2026.Damage.ChatCardTitle"),
+        description: game.i18n.format("CYPHER2026.Damage.ChatCardText", { name: item.name })
+      })
     });
 
     ui.notifications.info(game.i18n.format("CYPHER2026.Damage.HealedNotification", { name: item.name }));
@@ -820,9 +941,14 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const die = target.dataset.die || "d20";
     const roll = new Roll("1" + die);
     await roll.evaluate();
-    await roll.toMessage({
+    await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: game.i18n.format("CYPHER2026.Roll.DiceTrayFlavor", { die: die.toUpperCase() })
+      content: buildChatCard({
+        actor: this.actor,
+        modifier: "roll",
+        title: game.i18n.format("CYPHER2026.Roll.DiceTrayFlavor", { die: die.toUpperCase() }),
+        rollRow: { label: game.i18n.localize("CYPHER2026.AllInOne.Rolled"), result: roll.total }
+      })
     });
   }
 
@@ -867,6 +993,7 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
       if (activeModerateLasting.length > 0) {
         const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
           window: { title: game.i18n.localize("CYPHER2026.Rest.DialogTitle") },
           content: `<p>${game.i18n.localize("CYPHER2026.Rest.PromptQuestion")}</p>`,
           buttons: [
@@ -909,20 +1036,15 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     const timeKeyMap = { action: "1 Action", tenMin: "10 Minutes", oneHour: "1 Hour", tenHour: "10 Hours" };
 
-    await roll.toMessage({
+    await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: `
-        <div class="cypher-chat-card recovery">
-          <div class="chat-card-header">
-            <div class="chat-header-text">
-              <h3 class="chat-card-title">${game.i18n.localize("CYPHER2026.Recovery.Heading")} (${timeKeyMap[type]})</h3>
-            </div>
-          </div>
-          <div class="chat-card-description">
-            ${game.i18n.format("CYPHER2026.Recovery.PointsToDistribute", { total: roll.total })}${restFlavor}
-          </div>
-        </div>
-      `
+      content: buildChatCard({
+        actor: this.actor,
+        modifier: "recovery",
+        title: `${game.i18n.localize("CYPHER2026.Recovery.Heading")} (${timeKeyMap[type]})`,
+        description: `${game.i18n.format("CYPHER2026.Recovery.PointsToDistribute", { total: roll.total })}${restFlavor}`,
+        rollRow: { label: game.i18n.localize("CYPHER2026.AllInOne.Rolled"), result: roll.total }
+      })
     });
   }
 
@@ -968,15 +1090,42 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static async #onRollStat(event, target) {
     const stat = target.dataset.stat || "might";
+    const quickRoll = Boolean(this.actor.getFlag("cypher-2026", "quickRoll"));
+    if (!quickRoll) {
+      promptAllInOneRoll({ actor: this.actor, kind: "stat", stat });
+      return;
+    }
+    if (stat === "fourth") {
+      const poolName = String(game.settings.get("cypher-2026", "fourthPoolName") || "Resource");
+      const current = Number(this.actor.getFlag("cypher-2026", "fourthPool.current") ?? 0);
+      const edge = Number(this.actor.getFlag("cypher-2026", "fourthPool.edge") ?? 0);
+      const roll = new Roll("1d20");
+      await roll.evaluate();
+      await ChatMessage.create({
+        speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+        content: buildChatCard({
+          actor: this.actor,
+          modifier: "roll",
+          title: game.i18n.format("CYPHER2026.Roll.StatFlavor", { stat: poolName, current, edge }),
+          rollRow: { label: game.i18n.localize("CYPHER2026.AllInOne.Rolled"), result: roll.total }
+        })
+      });
+      return;
+    }
     const statObj = this.actor.system.stats[stat];
     const roll = new Roll("1d20");
     await roll.evaluate();
-    await roll.toMessage({
+    await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: game.i18n.format("CYPHER2026.Roll.StatFlavor", {
-        stat: game.i18n.localize("CYPHER2026.Stats." + stat),
-        current: statObj.current,
-        edge: statObj.edge
+      content: buildChatCard({
+        actor: this.actor,
+        modifier: "roll",
+        title: game.i18n.format("CYPHER2026.Roll.StatFlavor", {
+          stat: game.i18n.localize("CYPHER2026.Stats." + stat),
+          current: statObj.current,
+          edge: statObj.edge
+        }),
+        rollRow: { label: game.i18n.localize("CYPHER2026.AllInOne.Rolled"), result: roll.total }
       })
     });
   }
@@ -984,14 +1133,22 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onRollSkillItem(event, target) {
     const skill = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (!skill) return;
+    const quickRoll = Boolean(this.actor.getFlag("cypher-2026", "quickRoll"));
+    if (!quickRoll) {
+      promptAllInOneRoll({ actor: this.actor, kind: "skill", item: skill });
+      return;
+    }
     const roll = new Roll("1d20");
     await roll.evaluate();
-    await roll.toMessage({
+    await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: game.i18n.format("CYPHER2026.Roll.SkillFlavor", {
-        name: skill.name,
-        rank: game.i18n.localize("CYPHER2026.SkillRank." + (skill.system?.rank || "trained")),
-        stat: game.i18n.localize("CYPHER2026.Stats." + (skill.system?.stat || "might"))
+      content: buildChatCard({
+        actor: this.actor,
+        modifier: "roll",
+        title: skill.name,
+        subtitle: game.i18n.localize("TYPES.Item.skill"),
+        img: skill.img,
+        rollRow: { label: game.i18n.localize("CYPHER2026.AllInOne.Rolled"), result: roll.total }
       })
     });
   }
@@ -999,26 +1156,34 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onRollAbilityItem(event, target) {
     const ability = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (!ability) return;
-    const isEnabler = ability.system?.kind === "enabler";
-    const cost = ability.system?.cost ?? 1;
-    const pool = ability.system?.pool || "intellect";
+    const quickRoll = Boolean(this.actor.getFlag("cypher-2026", "quickRoll"));
+    if (!quickRoll) {
+      promptAllInOneRoll({ actor: this.actor, kind: "ability", item: ability });
+      return;
+    }
     const roll = new Roll("1d20");
     await roll.evaluate();
-    await roll.toMessage({
+    await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: isEnabler
-        ? game.i18n.format("CYPHER2026.Roll.AbilityEnablerFlavor", { name: ability.name })
-        : game.i18n.format("CYPHER2026.Roll.AbilityFlavor", {
-            name: ability.name,
-            cost,
-            stat: game.i18n.localize("CYPHER2026.Stats." + pool)
-          })
+      content: buildChatCard({
+        actor: this.actor,
+        modifier: "roll",
+        title: ability.name,
+        subtitle: game.i18n.localize("TYPES.Item.ability"),
+        img: ability.img,
+        rollRow: { label: game.i18n.localize("CYPHER2026.AllInOne.Rolled"), result: roll.total }
+      })
     });
   }
 
   static async #onRollAttackItem(event, target) {
     const attack = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (!attack) return;
+    const quickRoll = Boolean(this.actor.getFlag("cypher-2026", "quickRoll"));
+    if (!quickRoll) {
+      promptAllInOneRoll({ actor: this.actor, kind: "attack", item: attack });
+      return;
+    }
 
     const roll = new Roll("1d20");
     await roll.evaluate();
@@ -1045,34 +1210,37 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       subtitle = `${weaponCatText}${rankLabel} · ${rangeLabel} · ${damage} ${game.i18n.localize("CYPHER2026.Combat.DmgTag")}`;
     }
 
-    await roll.toMessage({
+    await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: `
-        <div class="cypher-chat-card item-card">
-          <div class="chat-card-header">
-            <img src="${attack.img}" width="28" height="28" class="chat-item-icon" />
-            <div class="chat-header-text">
-              <h3 class="chat-card-title">${attack.name}</h3>
-              <span class="chat-card-subtitle">${subtitle}</span>
-            </div>
-          </div>
-          ${attack.system?.description ? `<div class="chat-card-description">${attack.system.description}</div>` : ""}
-        </div>
-      `
+      content: buildChatCard({
+        actor: this.actor,
+        modifier: "item-card",
+        title: attack.name,
+        subtitle,
+        img: attack.img,
+        description: attack.system?.description || "",
+        rollRow: { label: game.i18n.localize("CYPHER2026.AllInOne.Rolled"), result: roll.total }
+      })
     });
   }
 
   static async #onRollFixedSkill(event, target) {
     const fixedSkill = this.actor.system.fixedSkills?.[target.dataset.skillKey];
     if (!fixedSkill) return;
+    const quickRoll = Boolean(this.actor.getFlag("cypher-2026", "quickRoll"));
+    if (!quickRoll) {
+      promptAllInOneRoll({ actor: this.actor, kind: "fixedSkill", fixedSkillKey: target.dataset.skillKey });
+      return;
+    }
     const roll = new Roll("1d20");
     await roll.evaluate();
-    await roll.toMessage({
+    await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: game.i18n.format("CYPHER2026.Roll.FixedSkillFlavor", {
-        name: game.i18n.localize("CYPHER2026.FixedSkills." + target.dataset.skillKey),
-        rank: game.i18n.localize("CYPHER2026.SkillRank." + fixedSkill.rank),
-        stat: game.i18n.localize("CYPHER2026.Stats." + fixedSkill.stat)
+      content: buildChatCard({
+        actor: this.actor,
+        modifier: "roll",
+        title: game.i18n.localize("CYPHER2026.FixedSkills." + target.dataset.skillKey),
+        rollRow: { label: game.i18n.localize("CYPHER2026.AllInOne.Rolled"), result: roll.total }
       })
     });
   }
@@ -1081,6 +1249,14 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const stat = target.dataset.stat;
     const delta = parseInt(target.dataset.delta, 10) || 0;
     if (!stat) return;
+    // Resource é armazenado em flag (não faz parte do data model) com limite 0–9
+    if (stat === "resource") {
+      const current = Number(this.actor.getFlag("cypher-2026", "resource") ?? 0);
+      const next = Math.max(0, Math.min(9, current + delta));
+      await this.actor.setFlag("cypher-2026", "resource", next);
+      this.render();
+      return;
+    }
     let nextVal = (this.actor.system[stat] ?? 0) + delta;
     if (stat === "tier") nextVal = Math.max(1, Math.min(6, nextVal));
     else if (stat === "effort") nextVal = Math.max(1, nextVal);
@@ -1092,6 +1268,13 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const pool = target.dataset.pool;
     const delta = parseInt(target.dataset.delta, 10) || 0;
     if (!pool) return;
+    if (pool === "fourth") {
+      const current = Number(this.actor.getFlag("cypher-2026", "fourthPool.current") ?? 0);
+      const totalMax = Number(this.actor.getFlag("cypher-2026", "fourthPool.max") ?? 0);
+      await this.actor.setFlag("cypher-2026", "fourthPool.current", Math.max(0, Math.min(totalMax, current + delta)));
+      this.render();
+      return;
+    }
     const current = this.actor.system.stats[pool]?.current ?? 0;
     const totalMax = this.actor.system.stats[pool]?.total ?? this.actor.system.stats[pool]?.base ?? 0;
     await this.actor.update({ [`system.stats.${pool}.current`]: Math.max(0, Math.min(totalMax, current + delta)) });
@@ -1101,6 +1284,12 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const pool = target.dataset.pool;
     const delta = parseInt(target.dataset.delta, 10) || 0;
     if (!pool) return;
+    if (pool === "fourth") {
+      const edge = Number(this.actor.getFlag("cypher-2026", "fourthPool.edge") ?? 0);
+      await this.actor.setFlag("cypher-2026", "fourthPool.edge", Math.max(0, edge + delta));
+      this.render();
+      return;
+    }
     const edge = this.actor.system.stats[pool]?.edge ?? 0;
     await this.actor.update({ [`system.stats.${pool}.edge`]: Math.max(0, edge + delta) });
   }
@@ -1109,6 +1298,12 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const pool = target.dataset.pool;
     const delta = parseInt(target.dataset.delta, 10) || 0;
     if (!pool) return;
+    if (pool === "fourth") {
+      const max = Number(this.actor.getFlag("cypher-2026", "fourthPool.max") ?? 0);
+      await this.actor.setFlag("cypher-2026", "fourthPool.max", Math.max(0, max + delta));
+      this.render();
+      return;
+    }
     const base = this.actor.system.stats[pool]?.base ?? 0;
     await this.actor.update({ [`system.stats.${pool}.base`]: Math.max(0, base + delta) });
   }
@@ -1116,6 +1311,12 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onResetPool(event, target) {
     const pool = target.dataset.pool;
     if (!pool) return;
+    if (pool === "fourth") {
+      const totalMax = Number(this.actor.getFlag("cypher-2026", "fourthPool.max") ?? 0);
+      await this.actor.setFlag("cypher-2026", "fourthPool.current", totalMax);
+      this.render();
+      return;
+    }
     const totalMax = this.actor.system.stats[pool]?.total ?? this.actor.system.stats[pool]?.base ?? 0;
     await this.actor.update({ [`system.stats.${pool}.current`]: totalMax });
   }
@@ -1141,6 +1342,7 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     if (event.altKey) {
       const confirmed = await foundry.applications.api.DialogV2.confirm({
+    classes: ["cypher-dialog"],
         window: { title: game.i18n.format("CYPHER2026.Item.DeleteTitle", { name: item.name }) },
         content: `<p>${game.i18n.format("CYPHER2026.Item.DeleteConfirm", { name: item.name })}</p><p class="cypher-dialog-tip">${game.i18n.localize("CYPHER2026.Item.DeleteTip")}</p>`,
         rejectClose: false
@@ -1180,6 +1382,7 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
 
     const confirmed = await foundry.applications.api.DialogV2.confirm({
+    classes: ["cypher-dialog"],
       window: { title: game.i18n.format("CYPHER2026.Item.DeleteTitle", { name: item.name }) },
       content: `<p>${game.i18n.format("CYPHER2026.Item.DeleteConfirm", { name: item.name })}</p><p class="cypher-dialog-tip">${game.i18n.localize("CYPHER2026.Item.DeleteTip")}</p>`,
       rejectClose: false
@@ -1189,4 +1392,165 @@ export class CypherPcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       await item.delete();
     }
   }
+
+  // --- EFFECTS ---
+
+  static async #onCreateEffect() {
+    if (!this.isEditable) return;
+    const cls = getDocumentClass("ActiveEffect");
+    const effect = await cls.create({
+      name: game.i18n.localize("CYPHER2026.Effects.NewEffect"),
+      img: "icons/svg/aura.svg",
+      origin: this.actor.uuid,
+      transfer: true
+    }, { parent: this.actor });
+    if (effect) effect.sheet.render(true);
+  }
+
+  static #onEditEffect(event, target) {
+    const effect = this.actor.effects.get(target.closest("[data-effect-id]")?.dataset.effectId);
+    if (!effect) return;
+    effect.sheet.render(true);
+  }
+
+  static async #onDeleteEffect(event, target) {
+    if (!this.isEditable) return;
+    const effect = this.actor.effects.get(target.closest("[data-effect-id]")?.dataset.effectId);
+    if (!effect) return;
+    await effect.delete();
+  }
+
+  static async #onToggleEffect(event, target) {
+    if (!this.isEditable) return;
+    const effect = this.actor.effects.get(target.closest("[data-effect-id]")?.dataset.effectId);
+    if (!effect) return;
+    await effect.update({ disabled: !effect.disabled });
+  }
+
+  // --- FAVORITOS & ADVANCEMENT (aba Overview) ---
+
+  static async #onToggleFavoriteItem(event, target) {
+    if (!this.isEditable) return;
+    const itemId = target.closest("[data-item-id]")?.dataset.itemId;
+    if (!itemId) return;
+    // Chave composta explícita (overview) ou "kind:id" (abas) ou id simples (legacy)
+    const key = target.closest("[data-favorite-key]")?.dataset.favoriteKey;
+    const kind = target.closest("[data-favorite-kind]")?.dataset.favoriteKind;
+    const favoriteKey = key || (kind ? `${kind}:${itemId}` : itemId);
+    const favorites = new Set(this.actor.getFlag("cypher-2026", "favorites") || []);
+    if (favorites.has(favoriteKey)) {
+      favorites.delete(favoriteKey);
+    } else if (favorites.has(itemId)) {
+      // Favorito legado (id simples): remove a entrada antiga
+      favorites.delete(itemId);
+    } else {
+      favorites.add(favoriteKey);
+    }
+    await this.actor.setFlag("cypher-2026", "favorites", [...favorites]);
+    this.render();
+  }
+
+  static async #onSpendAdvancement(event, target) {
+    if (!this.isEditable) return;
+    const option = target.closest("[data-option]")?.dataset.option;
+    const def = ADVANCEMENT_OPTIONS.find((o) => o.key === option);
+    if (!option || !def) return;
+    const xp = Number(this.actor.system?.xp ?? 0);
+    const optLabel = game.i18n.localize(def.labelKey);
+
+    // Máximo de 1 avanço por tipo
+    const log = this.actor.getFlag("cypher-2026", "advancements") || [];
+    if (log.some((a) => a?.option === option)) {
+      ui.notifications.warn(game.i18n.format("CYPHER2026.Advancement.AlreadyTaken", { option: optLabel }));
+      return;
+    }
+
+    // Sem XP suficiente: pergunta se deseja conceder o avanço sem custo
+    if (xp < ADVANCEMENT_XP_COST) {
+      const confirmed = await foundry.applications.api.DialogV2.confirm({
+        classes: ["cypher-dialog"],
+        window: { title: game.i18n.localize("CYPHER2026.Advancement.ConfirmTitle") },
+        content: `<p>${game.i18n.localize("CYPHER2026.Advancement.ConfirmNoXP")}</p><p class="cypher-dialog-tip">${game.i18n.format("CYPHER2026.Advancement.ConfirmNoXPHint", { option: optLabel })}</p>`,
+        rejectClose: false
+      });
+      if (!confirmed) return;
+      // Avisa no chat e registra o avanço SEM descontar XP
+      await ChatMessage.create({
+        content: game.i18n.format("CYPHER2026.Advancement.FreeGrantChat", {
+          actor: this.actor.name,
+          option: optLabel
+        }),
+        speaker: ChatMessage.getSpeaker({ actor: this.actor })
+      });
+      log.push({ option, ts: Date.now(), free: true });
+      await this.actor.setFlag("cypher-2026", "advancements", log);
+      this.render();
+      return;
+    }
+
+    // XP suficiente: fluxo normal com custo
+    log.push({ option, ts: Date.now() });
+    await this.actor.setFlag("cypher-2026", "advancements", log);
+    await this.actor.update({ "system.xp": xp - ADVANCEMENT_XP_COST });
+    this.render();
+  }
+
+  static async #onRefundAdvancement(event, target) {
+    if (!this.isEditable) return;
+    const option = target.closest("[data-option]")?.dataset.option;
+    if (!option) return;
+    const log = this.actor.getFlag("cypher-2026", "advancements") || [];
+    const index = log.map((a) => a?.option).lastIndexOf(option);
+    if (index === -1) return;
+    const wasFree = Boolean(log[index]?.free);
+    log.splice(index, 1);
+    await this.actor.setFlag("cypher-2026", "advancements", log);
+    if (!wasFree) {
+      await this.actor.update({ "system.xp": Number(this.actor.system?.xp ?? 0) + ADVANCEMENT_XP_COST });
+    }
+    this.render();
+  }
+
+  static async #onOpenArcInNotes(event, target) {
+    const arcId = target.closest("[data-item-id]")?.dataset.itemId;
+    this.tab = "notes";
+    await this.render();
+    if (arcId) {
+      this.element.querySelector(`.character-arc-card[data-item-id="${arcId}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+}
+
+// ── Opções de advancement (regras do Cypher: 4 XP = 1 evolução) ──────────
+// NOTA: nunca acessar `game` no nível do módulo — no client os scripts do
+// sistema são avaliados antes de `game` existir. A localização é feita
+// preguiçosamente em _prepareContext.
+
+const ADVANCEMENT_XP_COST = 4;
+
+const ADVANCEMENT_OPTIONS = [
+  { key: "edge", icon: "fa-bolt", labelKey: "CYPHER2026.Advancement.OptionEdge", descKey: "CYPHER2026.Advancement.OptionEdgeDesc" },
+  { key: "pool", icon: "fa-fill-drip", labelKey: "CYPHER2026.Advancement.OptionPool", descKey: "CYPHER2026.Advancement.OptionPoolDesc" },
+  { key: "skill", icon: "fa-graduation-cap", labelKey: "CYPHER2026.Advancement.OptionSkill", descKey: "CYPHER2026.Advancement.OptionSkillDesc" },
+  { key: "effort", icon: "fa-fire", labelKey: "CYPHER2026.Advancement.OptionEffort", descKey: "CYPHER2026.Advancement.OptionEffortDesc" }
+];
+
+// ── Helper de duração para exibição na aba Effects ────────────────────────
+
+function formatEffectDuration(effect) {
+  const i18n = (key) => game.i18n.localize(key);
+  if (!effect.isTemporary) return i18n("CYPHER2026.Effects.Permanent");
+  const { value, units } = effect.duration;
+  const unitMap = {
+    years: "CYPHER2026.Effects.UnitYears",
+    months: "CYPHER2026.Effects.UnitMonths",
+    days: "CYPHER2026.Effects.UnitDays",
+    hours: "CYPHER2026.Effects.UnitHours",
+    minutes: "CYPHER2026.Effects.UnitMinutes",
+    seconds: "CYPHER2026.Effects.UnitSeconds",
+    rounds: "CYPHER2026.Effects.UnitRounds",
+    turns: "CYPHER2026.Effects.UnitTurns"
+  };
+  const unitLabel = unitMap[units] ? i18n(unitMap[units]) : units;
+  return `${value} ${unitLabel}`;
 }

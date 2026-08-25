@@ -1,6 +1,8 @@
 /**
   * Diálogo para cadastrar ou editar Equipamento.
   */
+import { iconPickerField, wireIconPicker } from "../applications/dialogs/icon-picker.mjs";
+
   export async function promptEquipmentDialog({ actor, item = null }) {
     const isEdit = Boolean(item);
     const name = item?.name || "";
@@ -20,6 +22,8 @@
 
   const content = `
   <form class="cypher-dialog-form">
+    ${iconPickerField({ current: item?.img || "icons/svg/item-bag.svg", label: game.i18n.localize("CYPHER2026.Dialog.Icon") })}
+
     <div class="form-group">
       <label data-iq8n="CYPHER2026.Dialog.EquipmentName">${game.i18n.localize("CYPHER2026.Dialog.EquipmentName")}</label>
       <input data-iq8n="CYPHER2026.Dialog.EquipmentNamePlaceholder" type="text" name="name" value="${name}" placeholder="${game.i18n.localize("CYPHER2026.Dialog.EquipmentNamePlaceholder")}" autofocus required />
@@ -89,6 +93,7 @@
   `;
 
     const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
       window: { title },
       content,
       buttons: [
@@ -108,6 +113,7 @@
                                                             const newWeaponCategory = form.weaponCategory?.value || "no";
                                                             const newRange = form.range?.value || "immediate";
                                                             const newTraining = form.training?.value || "inability";
+                                                            const newImg = form.iconPath?.value.trim() || (isEdit ? item.img : "icons/svg/item-bag.svg");
 
                                                             const systemData = {
                                                               quantity: newQty,
@@ -122,7 +128,7 @@
                                                             };
 
                                                             if (isEdit) {
-                                                              await item.update({ name: newName, system: systemData });
+                                                              await item.update({ name: newName, img: newImg, system: systemData });
                                                               // If editing and it was newly toggled to weapon, consider creating a weapon entry
                                                               if (newIsWeapon && !item.type === "weapon") {
                                                                 await actor.createEmbeddedDocuments("Item", [{
@@ -145,7 +151,7 @@
                                                               const created = await actor.createEmbeddedDocuments("Item", [{
                                                                 name: newName,
                                                                 type: "equipment",
-                                                                img: "icons/svg/item-bag.svg",
+                                                                img: newImg,
                                                                 system: systemData
                                                               }]);
 
@@ -171,23 +177,26 @@
                                                           }
         },
         { action: "cancel", label: game.i18n.localize("CYPHER2026.Common.Cancel"), icon: "fas fa-times" }
-      ],
-      render: (event, html) => {
-        const textarea = html.querySelector("textarea[name='description']");
-        if (textarea) {
-          textarea.placeholder = placeholderDesc;
-          if (!isEdit) textarea.value = "";
-        }
-
-        const isWeaponCheckbox = html.querySelector("input[name='isWeapon']");
-        const weaponFields = html.querySelector("#weapon-fields");
-        if (isWeaponCheckbox && weaponFields) {
-          isWeaponCheckbox.addEventListener("change", (ev) => {
-            weaponFields.style.display = isWeaponCheckbox.checked ? "block" : "none";
-          });
-        }
-      }
+      ]
     });
 
-    dialog.render({ force: true });
+    dialog.render({ force: true }).then(() => {
+      const form = dialog.element?.querySelector("form");
+      if (!form) return;
+      wireIconPicker(form);
+
+      const textarea = form.querySelector("textarea[name='description']");
+      if (textarea) {
+        textarea.placeholder = placeholderDesc;
+        if (!isEdit) textarea.value = "";
+      }
+
+      const isWeaponCheckbox = form.querySelector("input[name='isWeapon']");
+      const weaponFields = form.querySelector("#weapon-fields");
+      if (isWeaponCheckbox && weaponFields) {
+        isWeaponCheckbox.addEventListener("change", (ev) => {
+          weaponFields.style.display = isWeaponCheckbox.checked ? "block" : "none";
+        });
+      }
+    });
   }

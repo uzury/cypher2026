@@ -98,6 +98,9 @@
   </div>
 
   <div class="eq-right">
+  <button type="button" class="btn-action-icon btn-favorite-toggle {{#if (lookup @root.favoriteSet (concat "equipment:" item.id))}}is-favorited{{/if}}" data-action="toggleFavoriteItem" data-favorite-kind="equipment" data-item-id="{{item.id}}" title="{{localize 'CYPHER2026.Favorites.Toggle'}}">
+  <i class="fas fa-star"></i>
+  </button>
   <button type="button" class="btn-action-icon" data-action="openEditEquipmentDialog" title="{{localize 'CYPHER2026.Common.Edit'}}">
   <i class="fas fa-edit"></i>
   </button>
@@ -156,6 +159,9 @@
   <button type="button" class="btn-action-icon btn-use-item" data-action="useCypher" title="{{localize 'CYPHER2026.Cyphers.UseTooltip'}}">
   <i class="fas fa-paper-plane"></i>
   </button>
+  <button type="button" class="btn-action-icon btn-favorite-toggle {{#if (lookup @root.favoriteSet (concat "cypher:" cypher.id))}}is-favorited{{/if}}" data-action="toggleFavoriteItem" data-favorite-kind="cypher" data-item-id="{{cypher.id}}" title="{{localize 'CYPHER2026.Favorites.Toggle'}}">
+  <i class="fas fa-star"></i>
+  </button>
   <button type="button" class="btn-action-icon" data-action="openEditCypherDialog" title="{{localize 'CYPHER2026.Common.Edit'}}">
   <i class="fas fa-edit"></i>
   </button>
@@ -210,6 +216,9 @@
   <i class="fas fa-dice-d20"></i>
   </button>
   {{/if}}
+  <button type="button" class="btn-action-icon btn-favorite-toggle {{#if (lookup @root.favoriteSet (concat "artifact:" artifact.id))}}is-favorited{{/if}}" data-action="toggleFavoriteItem" data-favorite-kind="artifact" data-item-id="{{artifact.id}}" title="{{localize 'CYPHER2026.Favorites.Toggle'}}">
+  <i class="fas fa-star"></i>
+  </button>
   <button type="button" class="btn-action-icon" data-action="openEditArtifactDialog" title="{{localize 'CYPHER2026.Common.Edit'}}">
   <i class="fas fa-edit"></i>
   </button>

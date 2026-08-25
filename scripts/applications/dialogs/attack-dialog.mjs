@@ -4,6 +4,8 @@
  * @param {Actor} params.actor
  * @param {Item} [params.item]
  */
+import { iconPickerField, wireIconPicker } from "./icon-picker.mjs";
+
 export async function promptAttackDialog({ actor, item = null }) {
   const isEdit = Boolean(item);
   const name = item?.name || "";
@@ -22,6 +24,8 @@ export async function promptAttackDialog({ actor, item = null }) {
 
   const content = `
     <form class="cypher-dialog-form">
+      ${iconPickerField({ current: item?.img || "icons/svg/sword.svg", label: game.i18n.localize("CYPHER2026.Dialog.Icon") })}
+
       <div class="form-group">
         <label>${game.i18n.localize("CYPHER2026.Dialog.AttackName")}</label>
         <input type="text" name="name" value="${name}" placeholder="${game.i18n.localize("CYPHER2026.Dialog.AttackNamePlaceholder")}" autofocus required />
@@ -87,6 +91,7 @@ export async function promptAttackDialog({ actor, item = null }) {
   `;
 
   const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
     window: { title },
     content,
     buttons: [
@@ -105,6 +110,7 @@ export async function promptAttackDialog({ actor, item = null }) {
           const newCost = parseInt(form.cost?.value, 10) || 0;
           const newPool = newCost > 0 ? (form.pool?.value || "might") : "none";
           const newDesc = form.description.value.trim();
+          const newImg = form.iconPath?.value.trim() || (isEdit ? item.img : "icons/svg/sword.svg");
 
           const systemData = {
             damage: newDamage,
@@ -120,6 +126,7 @@ export async function promptAttackDialog({ actor, item = null }) {
           if (isEdit) {
             await item.update({
               name: newName,
+              img: newImg,
               system: systemData
             });
           } else {
@@ -127,7 +134,7 @@ export async function promptAttackDialog({ actor, item = null }) {
               {
                 name: newName,
                 type: "weapon",
-                img: "icons/svg/sword.svg",
+                img: newImg,
                 system: systemData
               }
             ]);
@@ -139,23 +146,28 @@ export async function promptAttackDialog({ actor, item = null }) {
         label: game.i18n.localize("CYPHER2026.Common.Cancel"),
         icon: "fas fa-times"
       }
-    ],
-    render: (event, html) => {
-      const costInput = html.querySelector("#cypher-attack-cost-input");
-      const poolWrap = html.querySelector("#cypher-attack-pool-wrap");
-
-      costInput?.addEventListener("input", (ev) => {
-        const val = parseInt(ev.target.value, 10) || 0;
-        if (poolWrap) poolWrap.style.display = val > 0 ? "flex" : "none";
-      });
-
-      const textarea = html.querySelector("textarea[name='description']");
-      if (textarea) {
-        textarea.placeholder = placeholderDesc;
-        if (!isEdit) textarea.value = "";
-      }
-    }
+    ]
   });
 
-  dialog.render({ force: true });
+  dialog.render({ force: true }).then(() => {
+    const form = dialog.element?.querySelector("form");
+    if (!form) return;
+    wireIconPicker(form);
+
+    // Visibilidade do campo de pool conforme o custo (era a opção "render",
+    // ignorada pelo DialogV2 — roda aqui de fato)
+    const costInput = form.querySelector("#cypher-attack-cost-input");
+    const poolWrap = form.querySelector("#cypher-attack-pool-wrap");
+
+    costInput?.addEventListener("input", (ev) => {
+      const val = parseInt(ev.target.value, 10) || 0;
+      if (poolWrap) poolWrap.style.display = val > 0 ? "flex" : "none";
+    });
+
+    const textarea = form.querySelector("textarea[name='description']");
+    if (textarea) {
+      textarea.placeholder = placeholderDesc;
+      if (!isEdit) textarea.value = "";
+    }
+  });
 }

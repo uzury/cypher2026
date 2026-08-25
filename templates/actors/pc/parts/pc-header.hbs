@@ -25,7 +25,7 @@
 
   <div class="header-main-row">
   <div class="avatar-glow-frame">
-  <img src="{{actor.img}}" data-edit="img" title="{{actor.name}}" alt="{{actor.name}}" />
+  <img src="{{actor.img}}" data-action="editImage" data-edit="img" title="{{localize 'CYPHER2026.Dialog.IconHint'}} — {{actor.name}}" alt="{{actor.name}}" />
   </div>
 
   <div class="name-input-container">
@@ -39,6 +39,15 @@
   <button type="button" class="btn-stat-stepper {{#if (lte system.tier 1)}}is-disabled{{/if}}" data-action="adjustHeaderStat" data-stat="tier" data-delta="-1"><i class="fas fa-chevron-left"></i></button>
   <span class="square-stat-value-display">{{system.tier}}</span>
   <button type="button" class="btn-stat-stepper {{#if (gte system.tier 6)}}is-disabled{{/if}}" data-action="adjustHeaderStat" data-stat="tier" data-delta="1"><i class="fas fa-chevron-right"></i></button>
+  </div>
+  </div>
+
+  <div class="square-stat-card">
+  <span class="square-stat-label">{{localize "CYPHER2026.Actor.Resource"}}</span>
+  <div class="stat-stepper-row">
+  <button type="button" class="btn-stat-stepper {{#if (lte resource 0)}}is-disabled{{/if}}" data-action="adjustHeaderStat" data-stat="resource" data-delta="-1"><i class="fas fa-chevron-left"></i></button>
+  <span class="square-stat-value-display">{{resource}}</span>
+  <button type="button" class="btn-stat-stepper {{#if (gte resource 9)}}is-disabled{{/if}}" data-action="adjustHeaderStat" data-stat="resource" data-delta="1"><i class="fas fa-chevron-right"></i></button>
   </div>
   </div>
 

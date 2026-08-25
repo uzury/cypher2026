@@ -55,6 +55,51 @@
   <div class="pool-bottom-bar {{key}}"></div>
   </div>
   {{/each}}
+
+  {{#if fourthPoolEnabled}}
+  <div class="stat-pool-card fourth">
+  <div class="pool-card-top">
+  <button type="button" class="pool-name-badge btn-stat-roll fourth" data-action="rollStat" data-stat="fourth" title="Rolar Teste de {{fourthPool.name}}">
+  <i class="fas fa-dice-d20"></i> {{fourthPool.name}}
+  </button>
+  <div class="pool-meta-stacked compact">
+  <div class="pool-meta-row compact">
+  <span class="meta-label">EDGE</span>
+  <button type="button" class="btn-micro-step {{#if (lte fourthPool.edge 0)}}is-disabled{{/if}}" data-action="adjustPoolEdge" data-pool="fourth" data-delta="-1"><i class="fas fa-chevron-left"></i></button>
+  <input class="meta-input auto-math numeric-input" name="flags.cypher-2026.fourthPool.edge" type="text" value="{{fourthPool.edge}}" data-current-val="{{fourthPool.edge}}" />
+  <button type="button" class="btn-micro-step" data-action="adjustPoolEdge" data-pool="fourth" data-delta="1"><i class="fas fa-chevron-right"></i></button>
+  </div>
+  <div class="pool-meta-row compact">
+  <span class="meta-label">BASE</span>
+  <button type="button" class="btn-micro-step {{#if (lte fourthPool.max 0)}}is-disabled{{/if}}" data-action="adjustPoolBase" data-pool="fourth" data-delta="-1"><i class="fas fa-chevron-left"></i></button>
+  <input class="meta-input auto-math numeric-input" name="flags.cypher-2026.fourthPool.max" type="text" value="{{fourthPool.max}}" data-current-val="{{fourthPool.max}}" />
+  <button type="button" class="btn-micro-step" data-action="adjustPoolBase" data-pool="fourth" data-delta="1"><i class="fas fa-chevron-right"></i></button>
+  </div>
+  </div>
+  </div>
+
+  <div class="pool-card-controls compact">
+  <button type="button" class="btn-pool-stepper compact {{#if (lte fourthPool.current 0)}}is-disabled{{/if}}" data-action="adjustPool" data-pool="fourth" data-delta="-1">
+  <i class="fas fa-chevron-left"></i>
+  </button>
+
+  <div class="pool-display-numbers compact">
+  <input class="num-input num-current auto-math numeric-input" name="flags.cypher-2026.fourthPool.current" type="text" value="{{fourthPool.current}}" data-current-val="{{fourthPool.current}}" autocomplete="off" />
+  <span class="num-slash">/</span>
+  <span class="num-display-total">{{fourthPool.total}}</span>
+  </div>
+
+  <button type="button" class="btn-pool-stepper compact {{#if (gte fourthPool.current fourthPool.total)}}is-disabled{{/if}}" data-action="adjustPool" data-pool="fourth" data-delta="1">
+  <i class="fas fa-chevron-right"></i>
+  </button>
+
+  <button type="button" class="btn-pool-action compact" data-action="resetPool" data-pool="fourth" title="Restaurar Pool ao Total Máximo">
+  <i class="fas fa-rotate-left"></i>
+  </button>
+  </div>
+  <div class="pool-bottom-bar fourth"></div>
+  </div>
+  {{/if}}
   </div>
   </section>
   

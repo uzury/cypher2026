@@ -4,6 +4,8 @@
  * @param {Actor} params.actor
  * @param {Item} params.item
  */
+import { buildActorHeader } from "../../chat/chat-card-builder.mjs";
+
 export function promptPostItemToChat({ actor, item, archiveOnSend = false }) {
   if (!actor || !item) return;
 
@@ -12,8 +14,10 @@ export function promptPostItemToChat({ actor, item, archiveOnSend = false }) {
   const isDamage = item.system?.isDamage;
   const isArtifact = item.type === "artifact";
   const isCharacterArc = item.type === "characterArc";
+  const isEquipment = item.type === "equipment" && !item.system?.isDamage;
 
   const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
     window: { title: game.i18n.format("CYPHER2026.Dialog.PostChatTitle", { name: item.name }) },
     content: `<p>${game.i18n.format("CYPHER2026.Dialog.PostChatConfirm", { name: item.name })}</p>`,
     buttons: [
@@ -74,6 +78,16 @@ export function promptPostItemToChat({ actor, item, archiveOnSend = false }) {
               <span class="chat-tag-pill highlight">${stepsCount} steps</span>
               <span class="chat-tag-pill accent">Arc</span>
             `;
+          } else if (isEquipment) {
+            typeLabel = game.i18n.localize("TYPES.Item.equipment").toUpperCase();
+            const qty = item.system?.quantity ?? 1;
+            const carryLabel = game.i18n.localize("CYPHER2026.Equipment.CarryingTag");
+            const weaponLabel = game.i18n.localize("CYPHER2026.Equipment.WeaponTag");
+            tagsHtml = `
+              ${qty > 1 ? `<span class="chat-tag-pill accent">x${qty}</span>` : ""}
+              ${item.system?.carry ? `<span class="chat-tag-pill gold">${carryLabel}</span>` : ""}
+              ${item.system?.isWeapon ? `<span class="chat-tag-pill highlight">${weaponLabel}</span>` : ""}
+            `;
           }
 
           const description = item.system?.description || item.system?.effect || `<em>${game.i18n.localize("CYPHER2026.Common.NoDescription")}</em>`;
@@ -81,8 +95,32 @@ export function promptPostItemToChat({ actor, item, archiveOnSend = false }) {
           const stepsHtml = steps.length
             ? `<div class="chat-card-description" style="margin-top:8px;"><strong>Steps</strong><ol style="margin:6px 0 0 1.2rem; padding:0;">${steps.map((step, index) => `<li>${(step.description ?? "").trim() || `Step ${index + 1}`}</li>`).join("")}</ol></div>`
             : "";
-          let chatContent = `
+
+          let artifactRollHtml = "";
+          if (isArtifact) {
+            const depletionDie = item.system?.depletionDie || item.system?.depletion?.match(/1d\d+/)?.[0] || "1d20";
+            const threshold = Math.max(1, Number(item.system?.depletionThreshold ?? item.system?.depletionValue ?? item.system?.depletion?.match(/\d+/)?.[0] ?? 1) || 1);
+            const maxDieValue = Number(depletionDie.replace(/\D/g, "")) || 20;
+            const safeThreshold = Math.min(threshold, maxDieValue);
+            const roll = new Roll(depletionDie);
+            await roll.evaluate();
+            const isDepleted = roll.total <= safeThreshold;
+
+            if (isDepleted) {
+              await item.update({ "system.archived": true });
+            }
+
+            artifactRollHtml = `
+              <div class="chat-card-description" style="margin-top:8px;">
+                <span class="chat-tag-pill">Rolled: ${roll.total}</span>
+                <span class="chat-tag-pill ${isDepleted ? "highlight" : "accent"}">${isDepleted ? "Archived after depletion check" : "Artifact remains functional"}</span>
+              </div>
+            `;
+          }
+
+          const chatContent = `
             <div class="cypher-chat-card ${cardModifierClass}">
+              ${buildActorHeader(actor)}
               <div class="chat-card-header">
                 <img src="${item.img}" class="chat-item-icon" width="32" height="32" />
                 <div class="chat-header-text">
@@ -97,29 +135,9 @@ export function promptPostItemToChat({ actor, item, archiveOnSend = false }) {
                 ${description}
               </div>
               ${stepsHtml}
+              ${artifactRollHtml}
             </div>
           `;
-
-          if (isArtifact) {
-            const depletionDie = item.system?.depletionDie || item.system?.depletion?.match(/1d\d+/)?.[0] || "1d20";
-            const threshold = Math.max(1, Number(item.system?.depletionThreshold ?? item.system?.depletionValue ?? item.system?.depletion?.match(/\d+/)?.[0] ?? 1) || 1);
-            const maxDieValue = Number(depletionDie.replace(/\D/g, "")) || 20;
-            const safeThreshold = Math.min(threshold, maxDieValue);
-            const roll = new Roll(depletionDie);
-            await roll.evaluate();
-            const isDepleted = roll.total <= safeThreshold;
-
-            if (isDepleted) {
-              await item.update({ "system.archived": true });
-            }
-
-            chatContent += `
-              <div class="chat-card-description" style="margin-top:8px;">
-                <span class="chat-tag-pill">Rolled: ${roll.total}</span>
-                <span class="chat-tag-pill ${isDepleted ? "highlight" : "accent"}">${isDepleted ? "Archived after depletion check" : "Artifact remains functional"}</span>
-              </div>
-            `;
-          }
 
           await ChatMessage.create({
             speaker: ChatMessage.getSpeaker({ actor }),

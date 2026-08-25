@@ -263,6 +263,10 @@
   <i class="fas fa-kit-medical"></i> {{localize 'CYPHER2026.Damage.Heal'}}
   </button>
 
+  <button type="button" class="btn-action-icon btn-favorite-toggle {{#if (lookup @root.favoriteSet (concat "equipment:" item.id))}}is-favorited{{/if}}" data-action="toggleFavoriteItem" data-favorite-kind="equipment" data-item-id="{{item.id}}" title="{{localize 'CYPHER2026.Favorites.Toggle'}}">
+  <i class="fas fa-star"></i>
+  </button>
+
   <button type="button" class="btn-action-icon btn-archive-toggle" data-action="itemArchiveOrDelete" title="{{#if item.system.archived}}{{localize 'CYPHER2026.Common.DeleteOrUnarchive'}}{{else}}{{localize 'CYPHER2026.Common.DeleteOrArchive'}}{{/if}}">
   <i class="fas fa-box-archive archive-icon"></i>
   <i class="fas fa-trash trash-icon"></i>
@@ -338,6 +342,10 @@
   <div class="attack-right">
   <button type="button" class="btn-action-icon btn-roll-d20 {{#if attack.system.archived}}is-disabled{{/if}}" data-action="rollAttackItem" title="{{localize 'CYPHER2026.Header.RollTask'}}">
   <i class="fas fa-dice-d20"></i>
+  </button>
+
+  <button type="button" class="btn-action-icon btn-favorite-toggle {{#if (lookup @root.favoriteSet (concat "attack:" attack.id))}}is-favorited{{/if}}" data-action="toggleFavoriteItem" data-favorite-kind="attack" data-item-id="{{attack.id}}" title="{{localize 'CYPHER2026.Favorites.Toggle'}}">
+  <i class="fas fa-star"></i>
   </button>
 
   <button type="button" class="btn-action-icon" data-action="openEditAttackDialog" title="{{localize 'CYPHER2026.Common.Edit'}}">
@@ -454,6 +462,10 @@
   <i class="fas fa-person-running"></i> {{localize 'CYPHER2026.Armor.DodgeShort'}}
   </button>
   {{/if}}
+
+  <button type="button" class="btn-action-icon btn-favorite-toggle {{#if (lookup @root.favoriteSet (concat "armor:" armor.id))}}is-favorited{{/if}}" data-action="toggleFavoriteItem" data-favorite-kind="armor" data-item-id="{{armor.id}}" title="{{localize 'CYPHER2026.Favorites.Toggle'}}">
+  <i class="fas fa-star"></i>
+  </button>
 
   <button type="button" class="btn-action-icon" data-action="openEditArmorDialog" title="{{localize 'CYPHER2026.Common.Edit'}}">
   <i class="fas fa-edit"></i>

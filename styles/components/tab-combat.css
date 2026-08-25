@@ -156,19 +156,19 @@
 
             &.minor-full {
               background: rgba(2, 132, 199, 0.15);
-              color: #38bdf8;
+              color: var(--c-neon-cyan);
               border: 1px solid rgba(2, 132, 199, 0.35);
             }
 
             &.moderate-full {
               background: rgba(245, 158, 11, 0.18);
-              color: #fbbf24;
+              color: var(--c-gold);
               border: 1px solid rgba(245, 158, 11, 0.45);
             }
 
             &.major-hindered {
               background: rgba(220, 38, 38, 0.2);
-              color: #f87171;
+              color: var(--c-neon-crimson);
               border: 1px solid rgba(220, 38, 38, 0.5);
             }
 

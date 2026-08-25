@@ -1,6 +1,8 @@
 /**
  * Diálogo para cadastrar ou editar Artefato.
  */
+import { iconPickerField, wireIconPicker } from "../applications/dialogs/icon-picker.mjs";
+
 export async function promptArtifactDialog({ actor, item = null }) {
   const isEdit = Boolean(item);
   const name = item?.name || "";
@@ -20,6 +22,8 @@ export async function promptArtifactDialog({ actor, item = null }) {
 
   const content = `
     <form class="cypher-dialog-form">
+      ${iconPickerField({ current: item?.img || "icons/svg/clockwork.svg", label: game.i18n.localize("CYPHER2026.Dialog.Icon") })}
+
       <div class="form-group">
         <label>${game.i18n.localize("CYPHER2026.Dialog.ArtifactName")}</label>
         <input type="text" name="name" value="${name}" placeholder="${game.i18n.localize("CYPHER2026.Dialog.ArtifactNamePlaceholder")}" autofocus required />
@@ -54,6 +58,7 @@ export async function promptArtifactDialog({ actor, item = null }) {
   `;
 
   const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
     window: { title },
     content,
     buttons: [
@@ -71,6 +76,7 @@ export async function promptArtifactDialog({ actor, item = null }) {
           const depletionMax = Number(depletionDie.replace(/\D/g, "")) || 20;
           const depletionValue = Math.min(Math.max(parseInt(form.depletionValue.value, 10) || 1, 1), depletionMax);
           const newDesc = newEffect;
+          const newImg = form.iconPath?.value.trim() || (isEdit ? item.img : "icons/svg/clockwork.svg");
 
           const systemData = {
             form: newForm,
@@ -83,27 +89,30 @@ export async function promptArtifactDialog({ actor, item = null }) {
           };
 
           if (isEdit) {
-            await item.update({ name: newName, system: systemData });
+            await item.update({ name: newName, img: newImg, system: systemData });
           } else {
             await actor.createEmbeddedDocuments("Item", [{
               name: newName,
               type: "artifact",
-              img: "icons/svg/clockwork.svg",
+              img: newImg,
               system: systemData
             }]);
           }
         }
       },
       { action: "cancel", label: game.i18n.localize("CYPHER2026.Common.Cancel"), icon: "fas fa-times" }
-    ],
-    render: (event, html) => {
-      const textarea = html.querySelector("textarea[name='effect']");
-      if (textarea) {
-        textarea.placeholder = placeholderDesc;
-        if (!isEdit) textarea.value = "";
-      }
-    }
+    ]
   });
 
-  dialog.render({ force: true });
+  dialog.render({ force: true }).then(() => {
+    const form = dialog.element?.querySelector("form");
+    if (!form) return;
+    wireIconPicker(form);
+
+    const textarea = form.querySelector("textarea[name='effect']");
+    if (textarea) {
+      textarea.placeholder = placeholderDesc;
+      if (!isEdit) textarea.value = "";
+    }
+  });
 }

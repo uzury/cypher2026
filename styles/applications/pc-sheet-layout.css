@@ -130,4 +130,19 @@
       color: #cbd5e1;
     }
   }
+
+  /* Botão de favorito (estrela) compartilhado por todas as abas */
+  .btn-action-icon.btn-favorite-toggle {
+    color: var(--c-text-muted);
+    transition: color 0.15s ease, text-shadow 0.15s ease;
+
+    &:hover {
+      color: var(--c-gold, #f5c542);
+    }
+
+    &.is-favorited {
+      color: var(--c-gold, #f5c542);
+      text-shadow: 0 0 6px rgba(245, 197, 66, 0.45);
+    }
+  }
 }

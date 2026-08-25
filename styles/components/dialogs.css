@@ -1,131 +1,828 @@
 @layer components {
-  /* Formulários universais de Diálogos */
+  /* ================================================================
+     Cypher 2026 — Modais e Diálogos (DialogV2)
+     Aplicado somente a janelas com a classe "cypher-dialog"
+     (adicionada a todos os diálogos do sistema no código).
+     ================================================================ */
+
+  /* ----------------------------------------------------------------
+     1. JANELA (chrome) — .application.dialog.cypher-dialog
+     ---------------------------------------------------------------- */
+  .application.dialog.cypher-dialog {
+    color: var(--c-text-primary);
+    border: 1px solid var(--c-border-card);
+    border-radius: 8px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+    font-family: var(--c-font-display);
+    overflow: hidden;
+  }
+
+  .application.dialog.cypher-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.65);
+  }
+
+  /* Header: painel escuro + linha de acento (callout) */
+  .application.dialog.cypher-dialog .window-header {
+    background: var(--c-bg-panel);
+    border-bottom: 2px solid var(--c-border-callout);
+    padding: 0 0.75rem;
+    gap: 0.4rem;
+  }
+
+  .application.dialog.cypher-dialog .window-header .window-title {
+    font-family: var(--c-font-condensed);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--c-text-primary);
+  }
+
+  .application.dialog.cypher-dialog .window-header .header-control {
+    color: var(--c-text-muted);
+    transition: color 0.15s ease;
+  }
+
+  .application.dialog.cypher-dialog .window-header .header-control:hover {
+    color: var(--c-neon-crimson);
+  }
+
+  /* Conteúdo */
+  .application.dialog.cypher-dialog .window-content {
+    background: var(--c-bg-window);
+    color: var(--c-text-primary);
+    padding: 14px 16px 12px;
+  }
+
+  .application.dialog.cypher-dialog .dialog-content {
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--c-text-primary);
+  }
+
+  .application.dialog.cypher-dialog .dialog-content > p {
+    margin: 0 0 6px;
+  }
+
+  /* Dica em confirmações de exclusão */
+  .cypher-dialog-tip {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    font-style: italic;
+    color: var(--c-text-muted);
+  }
+
+  /* ----------------------------------------------------------------
+     2. FORMULÁRIOS UNIVERSAIS
+     ---------------------------------------------------------------- */
   .cypher-dialog-form {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 6px 0;
-    color: var(--c-text-primary, #f8fafc);
+    gap: 12px;
+    padding: 2px 0 0;
+    color: var(--c-text-primary);
     font-family: var(--c-font-display);
+    font-size: 0.85rem;
+  }
 
-    .dialog-notice-box {
+  .cypher-dialog-form .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+  }
+
+  /* Neutraliza o flex herdado do .standard-form do Foundry */
+  .cypher-dialog-form .form-group > * {
+    flex: none;
+  }
+
+  .cypher-dialog-form .form-group > label {
+    font-family: var(--c-font-condensed);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--c-text-primary);
+    line-height: 1.2;
+    display: block;
+    cursor: default;
+  }
+
+  .cypher-dialog-form .form-group > label > i {
+    margin-right: 4px;
+    color: var(--c-gold);
+  }
+
+  .cypher-dialog-form input[type="text"],
+  .cypher-dialog-form input[type="number"],
+  .cypher-dialog-form select,
+  .cypher-dialog-form textarea {
+    width: 100%;
+    height: auto;
+    min-height: 32px;
+    background-color: var(--c-bg-input) !important;
+    color: var(--c-text-primary) !important;
+    border: 1px solid var(--c-border-card) !important;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .cypher-dialog-form input::placeholder,
+  .cypher-dialog-form textarea::placeholder {
+    color: var(--c-text-muted) !important;
+    opacity: 0.75;
+    font-style: italic;
+  }
+
+  .cypher-dialog-form input:focus,
+  .cypher-dialog-form select:focus,
+  .cypher-dialog-form textarea:focus {
+    outline: none;
+    border-color: var(--c-neon-cyan) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-neon-cyan) 14%, transparent);
+  }
+
+  .cypher-dialog-form textarea {
+    resize: vertical;
+    min-height: 70px;
+    line-height: 1.4;
+  }
+
+  /* Checkbox e radio: visual nativo com acento do sistema */
+  .cypher-dialog-form input[type="checkbox"],
+  .cypher-dialog-form input[type="radio"] {
+    appearance: auto;
+    -webkit-appearance: auto;
+    width: 16px;
+    height: 16px;
+    flex: none;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--c-neon-red);
+  }
+
+  .cypher-dialog-form .form-group:has(> input[type="checkbox"]) {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cypher-dialog-form .form-group:has(> input[type="checkbox"]) label {
+    margin: 0;
+    font-size: 0.76rem;
+    cursor: pointer;
+  }
+
+  /* Grades */
+  .form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .form-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* Linha horizontal de campos (equipamento) */
+  .form-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .form-row > .form-group {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* ----------------------------------------------------------------
+     3. OPÇÕES DE RADIO
+     ---------------------------------------------------------------- */
+  .radio-options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .radio-option-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    padding: 8px 10px;
+    background: var(--c-bg-card);
+    border: 1px solid var(--c-border-subtle);
+    border-radius: 6px;
+    transition: all 0.15s ease;
+  }
+
+  .radio-option-item:hover {
+    background: var(--c-bg-hover);
+    border-color: var(--c-border-focus);
+  }
+
+  .radio-option-item:has(input:checked) {
+    background: color-mix(in srgb, var(--c-gold) 10%, var(--c-bg-card));
+    border-color: var(--c-gold);
+  }
+
+  .radio-option-item input[type="radio"] {
+    accent-color: var(--c-gold);
+  }
+
+  /* ----------------------------------------------------------------
+     4. CAIXAS DE AVISO
+     ---------------------------------------------------------------- */
+  .dialog-notice-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    line-height: 1.45;
+
+    .notice-title {
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
       display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 8px 12px;
-      border-radius: 6px;
-      font-size: 0.82rem;
-      line-height: 1.4;
-
-      .notice-title {
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.3px;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-
-      &.warning {
-        background: rgba(245, 158, 11, 0.15);
-        color: #fbbf24;
-        border: 1px solid rgba(245, 158, 11, 0.4);
-        border-left: 4px solid var(--c-gold, #f59e0b);
-
-        .notice-title { color: var(--c-gold, #f59e0b); }
-      }
-
-      &.success {
-        background: rgba(16, 185, 129, 0.15);
-        color: #34d399;
-        border: 1px solid rgba(16, 185, 129, 0.4);
-        border-left: 4px solid var(--c-neon-green, #10b981);
-
-        .notice-title { color: var(--c-neon-green, #10b981); }
-      }
+      align-items: center;
+      gap: 6px;
     }
 
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin: 0;
+    &.warning {
+      background: color-mix(in srgb, var(--c-gold) 12%, transparent);
+      color: var(--c-text-primary);
+      border: 1px solid color-mix(in srgb, var(--c-gold) 40%, transparent);
+      border-left: 4px solid var(--c-gold);
 
-      label {
-        font-family: var(--c-font-condensed);
-        font-size: 0.85rem;
-        font-weight: 800;
-        letter-spacing: 0.3px;
-        text-transform: uppercase;
-        color: var(--c-text-primary, #f8fafc);
-      }
-
-      input[type="text"],
-      input[type="number"],
-      select,
-      textarea {
-        width: 100%;
-        background: var(--c-bg-input, #10121a) !important;
-        color: var(--c-text-primary, #f8fafc) !important;
-        border: 1px solid var(--c-border-card, #2d3346) !important;
-        border-radius: 4px;
-        padding: 6px 8px;
-        font-size: 0.85rem;
-        box-sizing: border-box;
-
-        &::placeholder {
-          color: var(--c-text-muted, #64748b) !important;
-          opacity: 0.75;
-          font-style: italic;
-        }
-
-        &:focus {
-          outline: none;
-          border-color: var(--c-neon-cyan, #00f2fe) !important;
-        }
-      }
+      .notice-title { color: var(--c-gold); }
     }
 
-    .form-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    &.success {
+      background: color-mix(in srgb, var(--c-neon-green) 12%, transparent);
+      color: var(--c-text-primary);
+      border: 1px solid color-mix(in srgb, var(--c-neon-green) 40%, transparent);
+      border-left: 4px solid var(--c-neon-green);
+
+      .notice-title { color: var(--c-neon-green); }
     }
+  }
 
-    .form-grid-3 {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
-    }
+  /* ----------------------------------------------------------------
+     5. DIÁLOGOS ESPECÍFICOS
+     ---------------------------------------------------------------- */
 
-    .radio-options-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 4px;
+  /* Escolha de tipo de Cypher (manifesto / regular) */
+  .cypher-type-choice {
+    text-align: center;
+    padding: 10px 6px 6px;
+    font-size: 0.9rem;
+    color: var(--c-text-primary);
+  }
 
-      .radio-option-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 0.85rem;
-        cursor: pointer;
-        padding: 6px 8px;
-        background: var(--c-bg-card, #1c202c);
-        border: 1px solid var(--c-border-subtle, #242938);
-        border-radius: 4px;
-        transition: all 0.15s ease;
+  /* Perícia fixa (select simples) */
+  .cypher-fixed-skill-dialog {
+    padding: 2px 0 0;
+  }
 
-        &:hover {
-          background: var(--c-bg-hover, #262b3b);
-          border-color: var(--c-border-focus, #e63946);
-        }
+  .cypher-fixed-skill-dialog .form-group select {
+    width: 100%;
+    background-color: var(--c-bg-input) !important;
+    color: var(--c-text-primary) !important;
+    border: 1px solid var(--c-border-card) !important;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 0.85rem;
+  }
 
-        input[type="radio"] {
-          margin: 0;
-          cursor: pointer;
-        }
-      }
-    }
+  /* Dano direto a pool (input grande) */
+  .cypher-damage-form .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .cypher-damage-form .damage-input-target {
+    height: auto;
+    min-height: 48px;
+    background-color: var(--c-bg-input) !important;
+    color: var(--c-neon-crimson) !important;
+    border: 1px solid var(--c-border-card) !important;
+    border-radius: 8px;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .cypher-damage-form .damage-input-target:focus {
+    outline: none;
+    border-color: var(--c-neon-red) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-neon-red) 16%, transparent);
+  }
+
+  /* ----------------------------------------------------------------
+     6. BOTÕES DO RODAPÉ
+     ---------------------------------------------------------------- */
+  .application.dialog.cypher-dialog .form-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--c-border-subtle);
+  }
+
+  .application.dialog.cypher-dialog .form-footer > button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--c-border-card);
+    background: var(--c-bg-card);
+    color: var(--c-text-primary);
+    font-family: var(--c-font-condensed);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .application.dialog.cypher-dialog .form-footer > button i {
+    font-size: 0.8rem;
+  }
+
+  .application.dialog.cypher-dialog .form-footer > button:hover {
+    background: var(--c-bg-hover);
+    color: var(--c-text-primary);
+  }
+
+  /* Ação principal (primeiro botão: Salvar / Criar / Rolar / Sim) */
+  .application.dialog.cypher-dialog .form-footer > button:first-child {
+    background: color-mix(in srgb, var(--c-neon-red) 12%, transparent);
+    border-color: var(--c-neon-red);
+  }
+
+  .application.dialog.cypher-dialog .form-footer > button:first-child:hover {
+    background: var(--c-neon-red);
+    border-color: var(--c-neon-red);
+    color: #fff;
+    box-shadow: 0 0 14px color-mix(in srgb, var(--c-neon-red) 45%, transparent);
+  }
+
+  /* ----------------------------------------------------------------
+     SELEÇÃO DE ÍCONE (dialogs de item)
+     ---------------------------------------------------------------- */
+  .application.dialog.cypher-dialog .cypher-icon-picker {
+    margin-bottom: 10px;
+  }
+
+  .application.dialog.cypher-dialog .cypher-icon-picker-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .application.dialog.cypher-dialog .cypher-icon-preview {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    border-radius: 6px;
+    border: 1px solid var(--c-border-card);
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--c-bg-input);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .application.dialog.cypher-dialog .cypher-icon-preview:hover {
+    border-color: var(--c-neon-cyan);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-neon-cyan) 22%, transparent);
+  }
+
+  .application.dialog.cypher-dialog .cypher-icon-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border: none;
+    border-radius: 0;
+  }
+
+  .application.dialog.cypher-dialog .cypher-icon-edit {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    font-size: 0.55rem;
+    line-height: 1;
+    color: #fff;
+    background: color-mix(in srgb, var(--c-text-primary) 75%, transparent);
+    border-radius: 3px;
+    padding: 2px 3px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    pointer-events: none;
+  }
+
+  .application.dialog.cypher-dialog .cypher-icon-preview:hover .cypher-icon-edit {
+    opacity: 1;
+  }
+
+  .application.dialog.cypher-dialog .cypher-icon-hint {
+    font-size: 0.72rem;
+    color: var(--c-text-muted);
+  }
+
+  /* ----------------------------------------------------------------
+     ALL-IN-ONE ROLL DIALOG
+     ---------------------------------------------------------------- */
+  .application.dialog.cypher-all-in-one {
+    width: 620px;
+    max-width: 90vw;
+  }
+
+  .application.dialog.cypher-all-in-one .window-content {
+    padding: 0;
+  }
+
+  .application.dialog.cypher-all-in-one .form-footer {
+    padding: 12px 16px 14px;
+  }
+
+  .cypher-all-in-one-form {
+    padding: 14px 16px 12px;
+  }
+
+  /* Preview do item no topo */
+  .aio-item-preview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed var(--c-border-subtle);
+  }
+
+  .aio-avatars {
+    display: flex;
+    gap: 6px;
+    flex: none;
+  }
+
+  .aio-icon-wrap {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    border-radius: 6px;
+    border: 1px solid var(--c-border-card);
+    overflow: hidden;
+    background: var(--c-bg-input);
+  }
+
+  .aio-icon-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border: none;
+    border-radius: 0;
+  }
+
+  .aio-item-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .aio-item-name {
+    font-family: var(--c-font-condensed);
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--c-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .aio-item-type {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--c-text-muted);
+  }
+
+  /* Layout duas colunas */
+  .aio-layout {
+    display: flex;
+    gap: 14px;
+  }
+
+  .aio-column {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .aio-modifiers {
+    max-width: 270px;
+  }
+
+  .aio-heading {
+    font-family: var(--c-font-condensed);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--c-neon-red);
+    margin: 0 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--c-border-subtle);
+  }
+
+  .aio-attack-heading {
+    margin-top: 12px;
+  }
+
+  /* Linha de modificador: label à esquerda, controle à direita */
+  .aio-mod-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+
+  .aio-mod-row > label {
+    font-family: var(--c-font-condensed);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--c-text-secondary);
+    white-space: nowrap;
+    cursor: default;
+  }
+
+  .aio-mod-row > select {
+    width: 112px;
+    height: 30px;
+    flex: none;
+    background: var(--c-bg-input) !important;
+    color: var(--c-text-primary) !important;
+    border: 1px solid var(--c-border-card) !important;
+    border-radius: 6px;
+    padding: 0 6px;
+    font-size: 0.8rem;
+  }
+
+  .aio-mod-row > select:focus {
+    outline: none;
+    border-color: var(--c-neon-cyan) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-neon-cyan) 14%, transparent);
+  }
+
+  /* Stepper (− / valor / +) */
+  .aio-stepper {
+    display: inline-flex;
+    align-items: stretch;
+    flex: none;
+    height: 30px;
+    border: 1px solid var(--c-border-card);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--c-bg-input);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .aio-stepper:focus-within {
+    border-color: var(--c-neon-cyan);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-neon-cyan) 14%, transparent);
+  }
+
+  .cypher-all-in-one-form .aio-step-btn {
+    width: 26px;
+    flex: none;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--c-text-muted);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+    padding: 0;
+    margin: 0;
+    min-height: 0;
+    box-shadow: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.12s ease, background 0.12s ease;
+  }
+
+  .cypher-all-in-one-form .aio-step-btn:hover {
+    color: var(--c-neon-cyan);
+    background: color-mix(in srgb, var(--c-neon-cyan) 10%, transparent);
+  }
+
+  .cypher-all-in-one-form .aio-step-btn:active {
+    color: #fff;
+    background: color-mix(in srgb, var(--c-neon-cyan) 30%, transparent);
+  }
+
+  .aio-stepper input[type="number"] {
+    width: 44px;
+    flex: none;
+    height: 100%;
+    min-height: 0;
+    border: none;
+    border-left: 1px solid var(--c-border-subtle);
+    border-right: 1px solid var(--c-border-subtle);
+    border-radius: 0;
+    background: transparent !important;
+    color: var(--c-text-primary) !important;
+    text-align: center;
+    font-family: var(--c-font-condensed);
+    font-size: 0.92rem;
+    font-weight: 700;
+    padding: 0 2px;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  .aio-stepper input[type="number"]::-webkit-outer-spin-button,
+  .aio-stepper input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .aio-stepper input[type="number"]:focus {
+    outline: none;
+    box-shadow: none;
+  }
+
+  /* Coluna de resumo */
+  .aio-summary {
+    background: var(--c-bg-panel);
+    border: 1px solid var(--c-border-subtle);
+    border-radius: 8px;
+    padding: 10px 12px 12px;
+  }
+
+  .aio-summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.76rem;
+    padding: 3px 0;
+    color: var(--c-text-secondary);
+  }
+
+  .aio-summary-row strong {
+    font-family: var(--c-font-condensed);
+    font-size: 0.95rem;
+    color: var(--c-text-primary);
+  }
+
+  .aio-summary-cost {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .aio-summary-cost em {
+    font-style: normal;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--c-text-muted);
+  }
+
+  .aio-summary-divider {
+    height: 1px;
+    background: var(--c-border-subtle);
+    margin: 8px 0;
+  }
+
+  /* Seletor de pool (segmentado) */
+  .aio-pool-select {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .aio-pool-option {
+    position: relative;
+    display: block;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .aio-pool-option input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .aio-pool-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: var(--c-bg-input);
+    border: 1px solid var(--c-border-card);
+    border-radius: 6px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+
+  .aio-pool-option:hover .aio-pool-chip {
+    border-color: var(--c-neon-cyan);
+  }
+
+  .aio-pool-option.selected .aio-pool-chip {
+    border-color: var(--c-neon-blue);
+    background: color-mix(in srgb, var(--c-neon-blue) 12%, var(--c-bg-input));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-neon-blue) 22%, transparent);
+  }
+
+  .aio-pool-chip-name {
+    font-family: var(--c-font-condensed);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--c-text-primary);
+  }
+
+  .aio-pool-option.selected .aio-pool-chip-name {
+    color: var(--c-neon-blue);
+  }
+
+  .aio-pool-chip-values {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--c-text-secondary);
+  }
+
+  .aio-pool-chip-values em {
+    font-style: normal;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--c-text-muted);
+    margin-left: 4px;
+  }
+
+  /* ----------------------------------------------------------------
+     7. MODO CLARO
+     ---------------------------------------------------------------- */
+  .theme-light .application.dialog.cypher-dialog {    --c-bg-window: #f1f3f7;
+    --c-bg-panel: #ffffff;
+    --c-bg-card: #f8fafc;
+    --c-bg-input: #ffffff;
+    --c-bg-hover: #e2e8f0;
+
+    --c-text-primary: #0f172a;
+    --c-text-secondary: #334155;
+    --c-text-muted: #64748b;
+
+    --c-border-subtle: #cbd5e1;
+    --c-border-card: #94a3b8;
+    --c-border-focus: #d62828;
+    --c-border-callout: #d62828;
+
+    --c-neon-red: #d62828;
+    --c-neon-crimson: #b91c1c;
+    --c-neon-cyan: #0284c7;
+    --c-neon-green: #16a34a;
+    --c-gold: #d97706;
+
+    box-shadow: 0 16px 48px rgba(15, 23, 42, 0.25);
   }
 }

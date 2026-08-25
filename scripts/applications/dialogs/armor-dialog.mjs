@@ -4,6 +4,8 @@
  * @param {Actor} params.actor
  * @param {Item} [params.item]
  */
+import { iconPickerField, wireIconPicker } from "./icon-picker.mjs";
+
 export async function promptArmorDialog({ actor, item = null }) {
   const isEdit = Boolean(item);
   const name = item?.name || "";
@@ -12,12 +14,17 @@ export async function promptArmorDialog({ actor, item = null }) {
   const description = item?.system?.description || "";
   const placeholderDesc = game.i18n.localize("CYPHER2026.Dialog.ArmorDescPlaceholder");
 
+  // Ícones nativos: Escudo usa shield.svg e Armadura usa aura.svg
+  const defaultImg = armorType === "shield" ? "icons/svg/shield.svg" : "icons/svg/aura.svg";
+
   const title = isEdit
     ? game.i18n.format("CYPHER2026.Dialog.EditArmorTitle", { name: item.name })
     : game.i18n.localize("CYPHER2026.Dialog.AddArmorTitle");
 
   const content = `
     <form class="cypher-dialog-form">
+      ${iconPickerField({ current: item?.img || defaultImg, label: game.i18n.localize("CYPHER2026.Dialog.Icon") })}
+
       <div class="form-group">
         <label>${game.i18n.localize("CYPHER2026.Dialog.ArmorName")}</label>
         <input type="text" name="name" value="${name}" placeholder="${game.i18n.localize("CYPHER2026.Dialog.ArmorNamePlaceholder")}" autofocus required />
@@ -48,6 +55,7 @@ export async function promptArmorDialog({ actor, item = null }) {
   `;
 
   const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
     window: { title },
     content,
     buttons: [
@@ -62,11 +70,7 @@ export async function promptArmorDialog({ actor, item = null }) {
           const newName = form.name.value.trim() || (isEdit ? item.name : game.i18n.format("CYPHER2026.Item.NewItemName", { type: game.i18n.localize("CYPHER2026.ArmorType." + newArmorType) }));
           const newFreelyUse = Boolean(form.freelyUse?.checked);
           const newDesc = form.description.value.trim();
-
-          // Ícones nativos perfeitos: Escudo usa shield.svg e Armadura usa aura.svg
-          const defaultImg = newArmorType === "shield"
-            ? "icons/svg/shield.svg"
-            : "icons/svg/aura.svg";
+          const newImg = form.iconPath?.value.trim() || defaultImg;
 
           const systemData = {
             armorType: newArmorType,
@@ -83,7 +87,7 @@ export async function promptArmorDialog({ actor, item = null }) {
           if (isEdit) {
             await item.update({
               name: newName,
-              img: defaultImg,
+              img: newImg,
               system: systemData
             });
           } else {
@@ -91,7 +95,7 @@ export async function promptArmorDialog({ actor, item = null }) {
               {
                 name: newName,
                 type: "armor",
-                img: defaultImg,
+                img: newImg,
                 system: systemData
               }
             ]);
@@ -103,15 +107,28 @@ export async function promptArmorDialog({ actor, item = null }) {
         label: game.i18n.localize("CYPHER2026.Common.Cancel"),
         icon: "fas fa-times"
       }
-    ],
-    render: (event, html) => {
-      const textarea = html.querySelector("textarea[name='description']");
-      if (textarea) {
-        textarea.placeholder = placeholderDesc;
-        if (!isEdit) textarea.value = "";
-      }
-    }
+    ]
   });
 
-  dialog.render({ force: true });
+  dialog.render({ force: true }).then(() => {
+    const form = dialog.element?.querySelector("form");
+    if (!form) return;
+    wireIconPicker(form);
+
+    // Ao trocar o tipo, o ícone nativo correspondente é sugerido no preview
+    const typeSelect = form.querySelector("#cypher-armor-type-select");
+    typeSelect?.addEventListener("change", (ev) => {
+      const def = ev.target.value === "shield" ? "icons/svg/shield.svg" : "icons/svg/aura.svg";
+      const preview = form.querySelector(".cypher-icon-preview img");
+      const iconInput = form.querySelector('input[name="iconPath"]');
+      if (preview) preview.src = def;
+      if (iconInput) iconInput.value = def;
+    });
+
+    const textarea = form.querySelector("textarea[name='description']");
+    if (textarea) {
+      textarea.placeholder = placeholderDesc;
+      if (!isEdit) textarea.value = "";
+    }
+  });
 }

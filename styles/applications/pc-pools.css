@@ -36,8 +36,19 @@
 
       .pools-grid-triad {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
         gap: 10px;
+
+        .stat-pool-card.fourth {
+          .pool-name-badge.fourth {
+            color: #ffffff;
+            background: var(--c-neon-cyan, #22d3ee);
+          }
+
+          .pool-bottom-bar.fourth {
+            background: var(--c-neon-cyan);
+          }
+        }
 
         .stat-pool-card {
           background: var(--c-bg-panel);

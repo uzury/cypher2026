@@ -18,6 +18,7 @@ export function promptDamageDialog({ actor, pool = "might" }) {
   `;
 
   const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
     window: { title: game.i18n.format("CYPHER2026.Dialog.DamageTitle", { stat: statName }) },
     content,
     buttons: [

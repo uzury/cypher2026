@@ -3,6 +3,8 @@
  * @param {object} params
  * @param {Actor} params.actor
  */
+import { buildChatCard } from "../../chat/chat-card-builder.mjs";
+
 export function promptRallyDialog({ actor }) {
   const mightCurrent = actor.system.stats.might.current;
   const minorWounds = actor.system.wounds.minor.current;
@@ -40,6 +42,7 @@ export function promptRallyDialog({ actor }) {
   `;
 
   const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
     window: { title: game.i18n.localize("CYPHER2026.Rally.Title") },
     content,
     buttons: [
@@ -77,12 +80,12 @@ export function promptRallyDialog({ actor }) {
 
           await ChatMessage.create({
             speaker: ChatMessage.getSpeaker({ actor }),
-            content: `
-              <div class="cypher-chat-card-rally" style="border-left:4px solid #f59e0b; padding:8px 12px; background:var(--c-bg-card, #1c202c); color:var(--c-text-primary, #f8fafc); border-radius:4px;">
-                <h4 style="margin:0 0 4px 0; color:#f59e0b; font-weight:bold; text-transform:uppercase;"><i class="fas fa-flag"></i> ${game.i18n.localize("CYPHER2026.Rally.Title")}</h4>
-                <p style="margin:0; font-size:0.85rem;">-<strong>${cost} Might</strong> | -1 ${type.toUpperCase()} WOUND.</p>
-              </div>
-            `
+            content: buildChatCard({
+              actor,
+              modifier: "rally",
+              title: game.i18n.localize("CYPHER2026.Rally.Title"),
+              description: `-<strong>${cost} Might</strong> | -1 ${type.toUpperCase()} WOUND.`
+            })
           });
         }
       },

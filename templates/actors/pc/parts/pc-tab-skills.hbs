@@ -103,6 +103,9 @@
           <button type="button" class="btn-action-icon btn-roll-skill" data-action="rollSkillItem" title="Rolar Teste de {{skill.name}}">
             <i class="fas fa-dice-d20"></i>
           </button>
+          <button type="button" class="btn-action-icon btn-favorite-toggle {{#if (lookup @root.favoriteSet (concat "skill:" skill.id))}}is-favorited{{/if}}" data-action="toggleFavoriteItem" data-favorite-kind="skill" data-item-id="{{skill.id}}" title="{{localize 'CYPHER2026.Favorites.Toggle'}}">
+            <i class="fas fa-star"></i>
+          </button>
           <button type="button" class="btn-action-icon" data-action="openEditSkillDialog" title="Editar Perícia">
             <i class="fas fa-edit"></i>
           </button>

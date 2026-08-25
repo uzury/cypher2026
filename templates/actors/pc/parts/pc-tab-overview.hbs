@@ -1,12 +1,165 @@
 <div class="tab-pane-content {{#unless (eq activeTab 'overview')}}hidden{{/unless}}" data-application-part="tabOverview">
-  <div class="sub-panel-card book-callout-border">
-  <div class="panel-card-header">
-  <div>
-  <span class="sub-title-tag">SUMMARY</span>
-  <h3 class="panel-heading">CHARACTER OVERVIEW</h3>
+  <div class="overview-grid">
+    <div class="overview-column overview-column-main">
+      <div class="sub-panel-card book-callout-border">
+        <div class="panel-card-header">
+          <div>
+            <span class="sub-title-tag">{{localize "CYPHER2026.Advancement.Tag"}}</span>
+            <h3 class="panel-heading">{{localize "CYPHER2026.Advancement.Heading"}}</h3>
+          </div>
+          <div class="overview-xp-box">
+            <span class="overview-xp-value"><i class="fas fa-star"></i> {{system.xp}}</span>
+            <span class="overview-xp-hint">{{localize "CYPHER2026.Advancement.XPCost"}}</span>
+          </div>
+        </div>
+
+        <div class="advancement-grid">
+          {{#each advancementOptions as |option|}}
+          <div class="advancement-card">
+            <div class="advancement-card-header">
+              <span class="advancement-card-icon"><i class="fas {{option.icon}}"></i></span>
+              <span class="advancement-card-name">{{option.label}}</span>
+              {{#if ../isEditable}}
+              <div class="advancement-card-actions">
+                <button type="button" class="btn-step-mini {{#if option.hasCount}}is-disabled{{/if}}" data-action="spendAdvancement" data-option="{{option.key}}" title="{{localize 'CYPHER2026.Advancement.Spend'}}">+</button>
+                <button type="button" class="btn-step-mini {{#unless option.hasCount}}is-disabled{{/unless}}" data-action="refundAdvancement" data-option="{{option.key}}" title="{{localize 'CYPHER2026.Advancement.Refund'}}">−</button>
+              </div>
+              {{/if}}
+            </div>
+            <p class="advancement-card-desc">{{option.description}}</p>
+            <span class="advancement-card-count">{{option.count}}<i class="fas fa-circle-check"></i></span>
+          </div>
+          {{/each}}
+        </div>
+      </div>
+
+      <div class="sub-panel-card book-callout-border">
+        <div class="panel-card-header">
+          <div>
+            <span class="sub-title-tag">{{localize "CYPHER2026.Notes.Tag"}}</span>
+            <h3 class="panel-heading">{{localize "CYPHER2026.Overview.ActiveArcs"}}</h3>
+          </div>
+          <button type="button" class="btn-add-circle" data-action="changeTab" data-tab="notes" title="{{localize 'CYPHER2026.Overview.OpenNotes'}}">
+            <i class="fas fa-arrow-right"></i>
+          </button>
+        </div>
+
+        {{#if overviewArcs.length}}
+        <div class="overview-arcs-list">
+          {{#each overviewArcs as |arc|}}
+          <button type="button" class="overview-arc-link" data-action="openArcInNotes" data-item-id="{{arc.id}}" title="{{localize 'CYPHER2026.Overview.OpenArcInNotes'}}">
+            <i class="fas fa-book-open"></i>
+            <span class="overview-arc-name">{{arc.name}}</span>
+            {{#if arc.currentStepLabel}}<span class="overview-arc-step">{{localize "CYPHER2026.Overview.ArcStep"}} {{arc.currentStepLabel}}</span>{{/if}}
+          </button>
+          {{/each}}
+        </div>
+        {{else}}
+        <p class="empty-placeholder">{{localize "CYPHER2026.Overview.NoArcs"}}</p>
+        {{/if}}
+      </div>
+    </div>
+
+    <div class="overview-column overview-column-side">
+      <div class="sub-panel-card book-callout-border">
+        <div class="panel-card-header">
+          <div>
+            <span class="sub-title-tag">{{localize "CYPHER2026.Favorites.Tag"}}</span>
+            <h3 class="panel-heading">{{localize "CYPHER2026.Favorites.Heading"}}</h3>
+          </div>
+        </div>
+        <p class="overview-desc-text">{{localize "CYPHER2026.Favorites.Hint"}}</p>
+
+        {{#if favoriteItems.length}}
+        <div class="favorites-list">
+          {{#each favoriteItems as |fav|}}
+          <div class="favorite-row" data-item-id="{{fav.id}}">
+            <div class="favorite-row-main">
+              <img src="{{fav.img}}" class="favorite-row-icon" alt="" />
+              <div class="favorite-row-info">
+                <span class="favorite-row-name">{{fav.name}}</span>
+                <span class="favorite-row-type">{{fav.typeLabel}}</span>
+              </div>
+            </div>
+            <div class="favorite-row-actions">
+              {{#if ../isEditable}}
+              {{#if (eq fav.type "skill")}}
+              <button type="button" class="btn-action-icon btn-roll-skill" data-action="rollSkillItem" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Header.RollTask'}}">
+                <i class="fas fa-dice-d20"></i>
+              </button>
+              {{/if}}
+              {{#if (eq fav.type "ability")}}
+              <button type="button" class="btn-action-icon btn-roll-ability" data-action="rollAbilityItem" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Header.RollTask'}}">
+                <i class="fas fa-dice-d20"></i>
+              </button>
+              {{/if}}
+              {{#if (eq fav.type "attack")}}
+              <button type="button" class="btn-action-icon btn-roll-d20" data-action="rollAttackItem" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Header.RollTask'}}">
+                <i class="fas fa-dice-d20"></i>
+              </button>
+              {{/if}}
+              {{#if (eq fav.type "armor")}}
+              <button type="button" class="btn-action-icon btn-roll-d20" data-action="rollArmorDefense" data-mode="block" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Armor.RollBlock'}}">
+                <i class="fas fa-shield"></i>
+              </button>
+              {{/if}}
+              {{#if (eq fav.type "cypher")}}
+              <button type="button" class="btn-action-icon btn-use-item" data-action="useCypher" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Cyphers.UseTooltip'}}">
+                <i class="fas fa-paper-plane"></i>
+              </button>
+              {{/if}}
+              {{#if (eq fav.type "artifact")}}
+              {{#if fav.hasDepletion}}
+              <button type="button" class="btn-action-icon btn-roll-d20" data-action="rollArtifactDepletion" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Artifacts.RollDepletion'}}">
+                <i class="fas fa-dice-d20"></i>
+              </button>
+              {{/if}}
+              {{/if}}
+
+              <button type="button" class="btn-action-icon btn-favorite-toggle is-favorited" data-action="toggleFavoriteItem" data-favorite-key="{{fav.favoriteKey}}" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Favorites.Remove'}}">
+                <i class="fas fa-star"></i>
+              </button>
+
+              {{#if (eq fav.type "skill")}}
+              <button type="button" class="btn-action-icon" data-action="openEditSkillDialog" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Common.Edit'}}"><i class="fas fa-edit"></i></button>
+              {{/if}}
+              {{#if (eq fav.type "ability")}}
+              <button type="button" class="btn-action-icon" data-action="openEditAbilityDialog" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Common.Edit'}}"><i class="fas fa-edit"></i></button>
+              {{/if}}
+              {{#if (eq fav.type "attack")}}
+              <button type="button" class="btn-action-icon" data-action="openEditAttackDialog" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Common.Edit'}}"><i class="fas fa-edit"></i></button>
+              {{/if}}
+              {{#if (eq fav.type "armor")}}
+              <button type="button" class="btn-action-icon" data-action="openEditArmorDialog" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Common.Edit'}}"><i class="fas fa-edit"></i></button>
+              {{/if}}
+              {{#if (eq fav.type "equipment")}}
+              {{#unless fav.isDamage}}
+              <button type="button" class="btn-action-icon" data-action="openEditEquipmentDialog" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Common.Edit'}}"><i class="fas fa-edit"></i></button>
+              {{/unless}}
+              {{/if}}
+              {{#if (eq fav.type "cypher")}}
+              <button type="button" class="btn-action-icon" data-action="openEditCypherDialog" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Common.Edit'}}"><i class="fas fa-edit"></i></button>
+              {{/if}}
+              {{#if (eq fav.type "artifact")}}
+              <button type="button" class="btn-action-icon" data-action="openEditArtifactDialog" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Common.Edit'}}"><i class="fas fa-edit"></i></button>
+              {{/if}}
+              {{#if (eq fav.type "characterArc")}}
+              <button type="button" class="btn-action-icon" data-action="openEditCharacterArcDialog" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Common.Edit'}}"><i class="fas fa-edit"></i></button>
+              {{/if}}
+
+              <button type="button" class="btn-action-icon btn-archive-toggle" data-action="itemArchiveOrDelete" data-item-id="{{fav.id}}" title="{{localize 'CYPHER2026.Common.DeleteOrArchive'}}">
+                <i class="fas fa-box-archive archive-icon"></i>
+                <i class="fas fa-trash trash-icon"></i>
+              </button>
+              {{/if}}
+            </div>
+          </div>
+          {{/each}}
+        </div>
+        {{else}}
+        <p class="empty-placeholder">{{localize "CYPHER2026.Favorites.Empty"}}</p>
+        {{/if}}
+      </div>
+    </div>
   </div>
-  </div>
-  <p class="overview-desc-text">Visão geral do personagem com resumo de capacidades, cyphers e equipamentos.</p>
-  </div>
-  </div>
-  
+</div>

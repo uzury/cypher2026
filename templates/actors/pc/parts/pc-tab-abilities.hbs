@@ -64,6 +64,9 @@
           <button type="button" class="btn-action-icon btn-roll-ability" data-action="rollAbilityItem" title="{{localize 'CYPHER2026.Header.RollTask'}}">
             <i class="fas fa-dice-d20"></i>
           </button>
+          <button type="button" class="btn-action-icon btn-favorite-toggle {{#if (lookup @root.favoriteSet (concat "ability:" ability.id))}}is-favorited{{/if}}" data-action="toggleFavoriteItem" data-favorite-kind="ability" data-item-id="{{ability.id}}" title="{{localize 'CYPHER2026.Favorites.Toggle'}}">
+            <i class="fas fa-star"></i>
+          </button>
           <button type="button" class="btn-action-icon" data-action="openEditAbilityDialog" title="{{localize 'CYPHER2026.Common.Edit'}}">
             <i class="fas fa-edit"></i>
           </button>

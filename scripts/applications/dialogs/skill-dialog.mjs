@@ -4,6 +4,8 @@
  * @param {Actor} params.actor
  * @param {Item} [params.item]
  */
+import { iconPickerField, wireIconPicker } from "./icon-picker.mjs";
+
 export async function promptSkillDialog({ actor, item = null }) {
   const isEdit = Boolean(item);
   const name = item?.name || "";
@@ -21,6 +23,8 @@ export async function promptSkillDialog({ actor, item = null }) {
 
   const content = `
     <form class="cypher-dialog-form">
+      ${iconPickerField({ current: item?.img || "icons/svg/book.svg", label: game.i18n.localize("CYPHER2026.Dialog.Icon") })}
+
       <div class="form-group">
         <label>${game.i18n.localize("CYPHER2026.Dialog.SkillName")}</label>
         <input type="text" name="name" value="${name}" placeholder="${game.i18n.localize("CYPHER2026.Dialog.SkillNamePlaceholder")}" autofocus required />
@@ -77,6 +81,7 @@ export async function promptSkillDialog({ actor, item = null }) {
   `;
 
   const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
     window: { title },
     content,
     buttons: [
@@ -94,6 +99,7 @@ export async function promptSkillDialog({ actor, item = null }) {
           const originTier = form.originTier?.value || "1";
           const newDesc = form.description.value.trim();
           const newOrigin = originType === "tier" ? `Tier ${originTier}` : "Background";
+          const newImg = form.iconPath?.value.trim() || (isEdit ? item.img : "icons/svg/book.svg");
 
           const systemData = {
             rank: newRank,
@@ -106,6 +112,7 @@ export async function promptSkillDialog({ actor, item = null }) {
           if (isEdit) {
             await item.update({
               name: newName,
+              img: newImg,
               system: systemData
             });
           } else {
@@ -113,7 +120,7 @@ export async function promptSkillDialog({ actor, item = null }) {
               {
                 name: newName,
                 type: "skill",
-                img: "icons/svg/book.svg",
+                img: newImg,
                 system: systemData
               }
             ]);
@@ -125,24 +132,29 @@ export async function promptSkillDialog({ actor, item = null }) {
         label: game.i18n.localize("CYPHER2026.Common.Cancel"),
         icon: "fas fa-times"
       }
-    ],
-    render: (event, html) => {
-      const originSelect = html.querySelector("#cypher-skill-origin-select");
-      const tierWrap = html.querySelector("#cypher-skill-tier-wrap");
-      if (originSelect && tierWrap) {
-        originSelect.addEventListener("change", (ev) => {
-          tierWrap.style.display = ev.target.value === "tier" ? "flex" : "none";
-        });
-      }
-
-      // Garante que o placeholder seja renderizado e limpa qualquer cache do navegador
-      const textarea = html.querySelector("textarea[name='description']");
-      if (textarea) {
-        textarea.placeholder = placeholderDesc;
-        if (!isEdit) textarea.value = "";
-      }
-    }
+    ]
   });
 
-  dialog.render({ force: true });
+  dialog.render({ force: true }).then(() => {
+    const form = dialog.element?.querySelector("form");
+    if (!form) return;
+    wireIconPicker(form);
+
+    // Toggle origem (Background/Tier) — era a opção "render" do construtor,
+    // que o DialogV2 ignora silenciosamente — roda aqui de fato
+    const originSelect = form.querySelector("#cypher-skill-origin-select");
+    const tierWrap = form.querySelector("#cypher-skill-tier-wrap");
+    if (originSelect && tierWrap) {
+      originSelect.addEventListener("change", (ev) => {
+        tierWrap.style.display = ev.target.value === "tier" ? "flex" : "none";
+      });
+    }
+
+    // Garante que o placeholder seja renderizado e limpa qualquer cache do navegador
+    const textarea = form.querySelector("textarea[name='description']");
+    if (textarea) {
+      textarea.placeholder = placeholderDesc;
+      if (!isEdit) textarea.value = "";
+    }
+  });
 }

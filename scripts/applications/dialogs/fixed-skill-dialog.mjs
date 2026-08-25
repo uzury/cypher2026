@@ -26,6 +26,7 @@ export function promptFixedSkillDialog({ actor, skillKey }) {
   `;
 
   const dialog = new foundry.applications.api.DialogV2({
+    classes: ["cypher-dialog"],
     window: { title: `${game.i18n.localize("CYPHER2026.FixedSkills.ModifyTitle")} ${skillName}` },
     content,
     buttons: [

@@ -1,12 +1,53 @@
 <div class="tab-pane-content {{#unless (eq activeTab 'effects')}}hidden{{/unless}}" data-application-part="tabEffects">
   <div class="sub-panel-card book-callout-border">
-  <div class="panel-card-header">
-  <div>
-  <span class="sub-title-tag">CONDITIONS & MODIFIERS</span>
-  <h3 class="panel-heading">ACTIVE EFFECTS</h3>
+    <div class="panel-card-header">
+      <div>
+        <span class="sub-title-tag">{{localize "CYPHER2026.Effects.Tag"}}</span>
+        <h3 class="panel-heading">{{localize "CYPHER2026.Effects.Heading"}}</h3>
+      </div>
+      {{#if isEditable}}
+      <button type="button" class="btn-add-circle" data-action="createEffect" title="{{localize 'CYPHER2026.Effects.AddEffect'}}">
+        <i class="fas fa-plus"></i>
+      </button>
+      {{/if}}
+    </div>
+    <p class="overview-desc-text">{{localize "CYPHER2026.Effects.Description"}}</p>
+
+    {{#if effects.length}}
+    <div class="effects-list">
+      <div class="effects-list-header">
+        <span class="effects-col effects-col-name">{{localize "CYPHER2026.Effects.ColumnName"}}</span>
+        <span class="effects-col effects-col-source">{{localize "CYPHER2026.Effects.ColumnSource"}}</span>
+        <span class="effects-col effects-col-duration">{{localize "CYPHER2026.Effects.ColumnDuration"}}</span>
+        <span class="effects-col effects-col-controls"></span>
+      </div>
+      {{#each effects as |effect|}}
+      <div class="effect-row {{#if effect.disabled}}is-disabled{{/if}}" data-effect-id="{{effect.id}}">
+        <div class="effects-col effects-col-name">
+          <img src="{{effect.img}}" class="effect-icon" alt="" />
+          <span class="effect-name" title="{{effect.name}}">{{effect.name}}</span>
+          {{#unless effect.isActive}}<span class="effect-inactive-tag">{{localize "CYPHER2026.Effects.Inactive"}}</span>{{/unless}}
+        </div>
+        <div class="effects-col effects-col-source" title="{{effect.sourceName}}">{{effect.sourceName}}</div>
+        <div class="effects-col effects-col-duration" title="{{effect.durationLabel}}">{{effect.durationLabel}}</div>
+        <div class="effects-col effects-col-controls">
+          {{#if ../isEditable}}
+          <button type="button" class="effect-btn {{#if effect.isActive}}is-on{{/if}}" data-action="toggleEffect" title="{{localize 'CYPHER2026.Effects.ToggleActive'}}">
+            <i class="fas {{#if effect.isActive}}fa-circle-check{{else}}fa-circle-xmark{{/if}}"></i>
+          </button>
+          <button type="button" class="effect-btn" data-action="editEffect" title="{{localize 'CYPHER2026.Effects.Edit'}}">
+            <i class="fas fa-pen"></i>
+          </button>
+          <button type="button" class="effect-btn is-danger" data-action="deleteEffect" title="{{localize 'CYPHER2026.Effects.Delete'}}">
+            <i class="fas fa-trash"></i>
+          </button>
+          {{/if}}
+        </div>
+      </div>
+      {{/each}}
+    </div>
+    {{else}}
+    <p class="effects-empty">{{localize "CYPHER2026.Effects.Empty"}}</p>
+    {{/if}}
   </div>
-  </div>
-  <p class="overview-desc-text">Condições ativas, penalidades de ferimentos e modificadores duradouros do personagem.</p>
-  </div>
-  </div>
-  
+</div>

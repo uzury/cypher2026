@@ -107,7 +107,7 @@
             overflow: hidden;
             text-overflow: ellipsis;
 
-            &.expert { background: rgba(168, 85, 247, 0.2); color: #c084fc; border-color: rgba(168, 85, 247, 0.4); }
+            &.expert { background: rgba(168, 85, 247, 0.2); color: var(--c-neon-purple); border-color: rgba(168, 85, 247, 0.4); }
             &.specialized { background: rgba(0, 242, 254, 0.15); color: var(--c-neon-cyan); border-color: rgba(0, 242, 254, 0.3); }
             &.trained { background: rgba(46, 196, 182, 0.15); color: var(--c-neon-green); border-color: rgba(46, 196, 182, 0.3); }
             &.practiced { background: var(--c-bg-input); color: var(--c-text-muted); }
@@ -225,7 +225,7 @@
             text-transform: uppercase;
             letter-spacing: 0.3px;
 
-            &.expert { background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
+            &.expert { background: rgba(168, 85, 247, 0.2); color: var(--c-neon-purple); border: 1px solid rgba(168, 85, 247, 0.4); }
             &.specialized { background: rgba(0, 242, 254, 0.15); color: var(--c-neon-cyan); border: 1px solid rgba(0, 242, 254, 0.3); }
             &.trained { background: rgba(46, 196, 182, 0.15); color: var(--c-neon-green); border: 1px solid rgba(46, 196, 182, 0.3); }
             &.inability { background: rgba(230, 57, 70, 0.15); color: var(--c-neon-red); border: 1px solid rgba(230, 57, 70, 0.3); }
